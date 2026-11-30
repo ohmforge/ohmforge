@@ -20,8 +20,8 @@ ohmforge-digital   (no ohmforge deps)   ── dependency-free, wasm-clean
 ohmforge-sim       → core               ── dependency-free, wasm-clean
 ohmforge-fmt       → core, sim
 ohmforge-devices   → core, sim
-ohmforge-instruments → core, sim
-ohmforge-mcu       → core, digital
+ohmforge-instruments → core
+ohmforge-mcu       → digital             ── devices is a dev-dep (co-sim test) only
 ohmforge-tui       → core, instruments
 ohmforge-shell     → core, fmt, instruments, sim, tui
 ohmforge-ai        → core, shell, sim

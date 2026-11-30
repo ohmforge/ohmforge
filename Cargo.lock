@@ -839,7 +839,6 @@ version = "0.9.0"
 dependencies = [
  "ohmforge-ai",
  "ohmforge-core",
- "ohmforge-devices",
  "ohmforge-digital",
  "ohmforge-fmt",
  "ohmforge-instruments",
@@ -898,14 +897,12 @@ name = "ohmforge-instruments"
 version = "0.9.0"
 dependencies = [
  "ohmforge-core",
- "ohmforge-sim",
 ]
 
 [[package]]
 name = "ohmforge-mcu"
 version = "0.9.0"
 dependencies = [
- "ohmforge-core",
  "ohmforge-devices",
  "ohmforge-digital",
 ]

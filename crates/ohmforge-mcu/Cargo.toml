@@ -21,7 +21,6 @@ workspace = true
 toolchain = []
 
 [dependencies]
-ohmforge-core = { workspace = true }
 ohmforge-digital = { workspace = true }
 
 [dev-dependencies]

@@ -31,7 +31,6 @@ ohmforge-core = { workspace = true }
 ohmforge-sim = { workspace = true }
 ohmforge-digital = { workspace = true }
 ohmforge-mcu = { workspace = true }
-ohmforge-devices = { workspace = true }
 ohmforge-instruments = { workspace = true }
 ohmforge-fmt = { workspace = true }
 ohmforge-tui = { workspace = true }

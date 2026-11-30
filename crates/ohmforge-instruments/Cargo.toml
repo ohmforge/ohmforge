@@ -15,4 +15,3 @@ workspace = true
 
 [dependencies]
 ohmforge-core = { workspace = true }
-ohmforge-sim = { workspace = true }
