@@ -43,9 +43,10 @@ const DIM: &str = "\x1b[2m";
 const CYAN: &str = "\x1b[36m";
 const RESET: &str = "\x1b[0m";
 
-/// The ASCII splash banner (shared with the README and the TUI), shown atop the
-/// interactive REPL.
-const BANNER: &str = include_str!("../../../assets/ohmforge-ascii.txt");
+/// The ASCII splash banner shown atop the interactive REPL. Kept inside the
+/// crate (not the repo-root `assets/`) so it travels in the published tarball;
+/// `assets/ohmforge-ascii.txt` referenced from outside the crate would not.
+const BANNER: &str = include_str!("banner.txt");
 
 /// `of` entry point: parse a subcommand and dispatch. With no subcommand (or an
 /// unknown one) it drops into the eesh shell, exactly like the `eesh` binary.

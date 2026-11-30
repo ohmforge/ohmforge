@@ -516,12 +516,13 @@ repeat 3 as win {
         );
     }
 
-    /// The shipped tutorial sweep script (`examples/tutorial/sweep.eesh`) must
-    /// expand, run, and replay identically — this both verifies the documented
-    /// example and guards it against drift.
+    /// The shipped tutorial sweep script must expand, run, and replay
+    /// identically — this verifies the documented example. The fixture is a
+    /// crate-local mirror of `examples/tutorial/sweep.eesh` (kept inside the
+    /// crate so it travels in the published tarball); keep the two in sync.
     #[test]
     fn tutorial_sweep_example_expands_and_replays() {
-        const SWEEP_EESH: &str = include_str!("../../../examples/tutorial/sweep.eesh");
+        const SWEEP_EESH: &str = include_str!("testdata/sweep.eesh");
         let mut shell = Shell::new();
         let run = shell.run_script(SWEEP_EESH).unwrap();
         // `$r` and the `repeat … as win` loop expand to three distinct runs.
