@@ -4118,7 +4118,10 @@ where
             .collect();
         handles
             .into_iter()
-            .map(|h| h.join().expect("a parallel analysis thread panicked"))
+            // A worker panic propagates identically to the sequential path
+            // (resume the original unwind), so the outcome never depends on the
+            // thread count; a clean SimError is still carried in the Result.
+            .map(|h| h.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
             .collect()
     });
     // Concatenate the chunks in thread order (= ascending index order).

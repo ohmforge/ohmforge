@@ -580,7 +580,7 @@ impl Sim {
         if out != g.last_output {
             g.last_output = out;
             let (driver, delay) = (g.output, g.delay);
-            self.queue.schedule(self.now + delay, driver, out);
+            self.queue.schedule(self.now.saturating_add(delay), driver, out);
         }
     }
 
@@ -596,7 +596,7 @@ impl Sim {
         let e = &mut self.seq[sid.0];
         if let Some((q, qbar)) = e.update(clk, &data, set, reset) {
             let (q_driver, qbar_driver, delay) = (e.q, e.qbar, e.delay);
-            let at = self.now + delay;
+            let at = self.now.saturating_add(delay);
             self.queue.schedule(at, q_driver, q);
             self.queue.schedule(at, qbar_driver, qbar);
         }
@@ -622,7 +622,7 @@ impl Sim {
                 b.last_outputs[i] = out;
                 b.outputs[i]
             };
-            self.queue.schedule(now + delay, driver, out);
+            self.queue.schedule(now.saturating_add(delay), driver, out);
         }
     }
 

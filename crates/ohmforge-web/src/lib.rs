@@ -1756,6 +1756,16 @@ pub mod server {
             } else {
                 None
             };
+            // Reject an attacker-declared frame length before allocating. Relay
+            // frames are small line-oriented edit-ops, so a generous cap prevents
+            // an OOM/abort from a hostile `len` in the extended-length field.
+            const MAX_FRAME_LEN: usize = 8 << 20; // 8 MiB
+            if len > MAX_FRAME_LEN {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "websocket frame exceeds maximum size",
+                ));
+            }
             let mut payload = vec![0u8; len];
             stream.read_exact(&mut payload)?;
             if let Some(m) = mask {
