@@ -28,3 +28,7 @@ ohmforge-digital = { workspace = true }
 # from an MCU PWM pin through the `PinIo` bridge. It is a behavioural model (no
 # analog engine), so this keeps `ohmforge-mcu` free of any `ohmforge-sim` dependency.
 ohmforge-devices = { workspace = true }
+
+[package.metadata.docs.rs]
+# Render the feature-gated API (http/relay/toolchain/parallel) on docs.rs.
+all-features = true

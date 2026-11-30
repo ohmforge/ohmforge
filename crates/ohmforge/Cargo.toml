@@ -7,7 +7,7 @@ license.workspace = true
 description = "ohmforge: the AI-assisted EE workbench binary — orchestrates the eesh shell, TUI, engines, and copilot."
 repository.workspace = true
 keywords.workspace = true
-categories.workspace = true
+categories = ["simulation", "science", "command-line-utilities"]
 readme = "README.md"
 
 # The primary CLI: `of`.
@@ -46,3 +46,7 @@ rustyline = "14"
 # reach the Claude API. Off by default — the binary and the offline copilot
 # (`of review`/`of drc`) build with no network/TLS stack.
 http = ["ohmforge-ai/http"]
+
+[package.metadata.docs.rs]
+# Render the feature-gated API (http/relay/toolchain/parallel) on docs.rs.
+all-features = true

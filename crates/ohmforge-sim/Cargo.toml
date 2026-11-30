@@ -36,3 +36,7 @@ proptest = { workspace = true }
 [[bench]]
 name = "solve"
 harness = false
+
+[package.metadata.docs.rs]
+# Render the feature-gated API (http/relay/toolchain/parallel) on docs.rs.
+all-features = true

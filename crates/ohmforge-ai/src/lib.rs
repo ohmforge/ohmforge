@@ -10,11 +10,11 @@
 //! and `docs/guide/ai-copilot.md` for a usage guide with worked, stub-model
 //! walkthroughs of each mode (Ask, Design, Debug, Firmware).
 //!
-//! ## This checkpoint (CP-AF-M1.2): the Claude client
+//! ## The Claude client
 //!
 //! The model is reached through a synchronous [`Transport`] trait, never a
 //! hard-wired HTTP client, so the whole copilot loop is unit-testable with **no
-//! network** and the crate compiles for the browser without a TLS stack:
+//! network** and the default build pulls in no TLS stack:
 //!
 //! * [`message`] — Messages-API-shaped types: [`ModelRequest`], [`Message`],
 //!   [`ContentBlock`]s (text / tool-use / tool-result), [`Tool`] definitions,
@@ -31,7 +31,7 @@
 //! * [`config`] — the pinned [`DEFAULT_MODEL`], its env overrides, and runtime
 //!   API-key handling (never committed).
 //!
-//! ## This checkpoint (CP-AF-M1.3): tools over the circuit API — grounded ask
+//! ## Tools over the circuit API — grounded ask
 //!
 //! The generic dispatch seam now carries concrete tools that map onto the same
 //! `eesh` shell and simulator a user drives (docs/AI.md § trust model):
@@ -44,7 +44,7 @@
 //! With a stubbed model but a real sim, [`ask`] answers a question grounded in
 //! a real operating-point read.
 //!
-//! ## This checkpoint (CP-AF-M2.1): the verification loop — the trust mechanism
+//! ## The verification loop — the trust mechanism
 //!
 //! Design/debug answers must be *simulated* before they are shown, and the live
 //! circuit must never change without approval (docs/AI.md § The verification
@@ -61,7 +61,7 @@
 //!   verdict is fed back so the model iterates on real evidence — nothing
 //!   auto-applies.
 //!
-//! ## This checkpoint (CP-AF-M3.2): offline mode — no API key needed
+//! ## Offline mode — no API key needed
 //!
 //! When there is no key, no network, and no model, the copilot still earns its
 //! keep through deterministic heuristics:
@@ -74,7 +74,7 @@
 //!   search. It depends on `ohmforge_core` alone — no [`Transport`], no
 //!   [`Client`], no key.
 //!
-//! ## This checkpoint (CP-AF-M3.3): tutor mode — lessons, graded challenges, glossary
+//! ## Tutor mode — lessons, graded challenges, glossary
 //!
 //! The teaching surface, graded **deterministically** by the real simulator:
 //!
@@ -87,7 +87,7 @@
 //!   offline; [`coach`] optionally layers the model for prose hints, but the
 //!   grade never depends on it.
 //!
-//! ## This checkpoint (CP-AF-M6.2): AI auto-tune — a closed loop around verify
+//! ## AI auto-tune — a closed loop around verify
 //!
 //! The copilot can now *search* for a component value, not just check one:
 //!

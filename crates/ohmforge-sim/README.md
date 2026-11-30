@@ -4,8 +4,9 @@ The simulation heart of [ohmforge](https://github.com/ohmforge/ohmforge). It
 assembles a Modified Nodal Analysis system from an `ohmforge_core::Circuit`,
 solves it, and returns typed `Signal`s. Alongside `ohmforge-core` it is the
 **dependency-free, `wasm32`-clean, deterministic** compute core — it takes no
-clock, no filesystem, and no unseeded randomness, so a run in the browser
-matches a run in the terminal bit-for-bit.
+clock, no filesystem, and no unseeded randomness, so every run reproduces
+bit-for-bit on a given build (across runs and thread counts); across platforms,
+linear results match bit-for-bit and transcendental ones to a tight tolerance.
 
 Capabilities include DC operating point, time-domain transient, small-signal AC
 (Bode), DC and parametric sweeps, noise and seeded Monte-Carlo tolerance

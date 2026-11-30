@@ -32,7 +32,7 @@ repository = "https://github.com/ohmforge/ohmforge"
 #  LICENSE/NOTICE rather than a workspace field no crate inherits.)
 # Shared crates.io discovery metadata; crates inherit with `keywords.workspace = true`.
 keywords = ["electronics", "simulation", "spice", "circuit", "eda"]
-categories = ["simulation", "science", "command-line-utilities"]
+categories = ["simulation", "science"]
 
 # Shared dependency versions live here; crates opt in with `dep = { workspace = true }`.
 # Kept commented until first use so the scaffold builds with zero network deps.

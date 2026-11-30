@@ -14,9 +14,9 @@ pub mod units;
 pub mod value;
 
 pub use graph::{
-    BjtModel, Circuit, DiodeModel, Line, LineKind, MosfetModel, NetId, PartId, Polarity, Switch,
-    Waveform,
+    BjtModel, Circuit, DiodeModel, Line, LineKind, MosfetModel, NetId, Part, PartId, PartKind,
+    Polarity, Switch, Waveform,
 };
 pub use signal::{Complex, Domain, Signal, SignalData};
 pub use units::Unit;
-pub use value::Value;
+pub use value::{ParseError, Value};

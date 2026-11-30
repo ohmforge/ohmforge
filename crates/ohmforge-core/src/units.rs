@@ -36,3 +36,10 @@ impl Unit {
         }
     }
 }
+
+impl std::fmt::Display for Unit {
+    /// The SI symbol (empty for [`Unit::None`]).
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.symbol())
+    }
+}

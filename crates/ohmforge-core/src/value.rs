@@ -115,6 +115,28 @@ pub enum ParseError {
     NotANumber,
 }
 
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            ParseError::Empty => "value is empty",
+            ParseError::NotANumber => "not a valid number",
+        })
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+impl std::fmt::Display for Value {
+    /// `magnitude` followed by the unit symbol (e.g. `4700 Ω`); dimensionless
+    /// values print the magnitude alone.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.unit {
+            Unit::None => write!(f, "{}", self.magnitude),
+            unit => write!(f, "{} {}", self.magnitude, unit.symbol()),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

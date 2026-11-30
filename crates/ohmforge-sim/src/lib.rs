@@ -6,12 +6,31 @@
 //! it, and returns typed [`Signal`]s. See `docs/ARCHITECTURE.md` §
 //! "The simulation core."
 //!
-//! Roadmap: **M0** (here) = linear MNA + DC operating point + a Backward-Euler
-//! transient; M1 = nonlinear devices (Newton–Raphson) + AC/DC-sweep;
-//! M2 = noise / Monte-Carlo. (docs/ROADMAP.md)
+//! As of 0.9.0 the engine covers linear and nonlinear DC operating points
+//! (Newton–Raphson with gmin / source stepping), transient analysis
+//! (Backward-Euler by default, opt-in trapezoidal), AC / Bode, noise, DC and
+//! parametric sweeps, seeded Monte-Carlo, pole-zero / transfer functions, and
+//! 2-port S-parameters. `docs/ROADMAP.md` tracks what is next.
 //!
 //! This crate takes no clock, no filesystem, and no unseeded randomness, and
-//! stays `wasm32`-clean — the same rules as `ohmforge-core`.
+//! stays `wasm32`-clean — the same rules as `ohmforge-core`. The core data
+//! types a caller needs ([`Circuit`], [`Value`], [`Unit`], [`Signal`], …) are
+//! re-exported here, so depending on `ohmforge-sim` alone is enough.
+//!
+//! ```
+//! use ohmforge_sim::{Analysis, Circuit, Engine, NetId, PartKind, Unit, Value};
+//!
+//! let mut c = Circuit::new("divider");
+//! let vin = c.new_net();
+//! let out = c.new_net();
+//! c.add_part("V1", PartKind::VoltageSource, Some(Value::new(3.0, Unit::Volt)), vec![vin, NetId::GROUND]);
+//! c.add_part("R1", PartKind::Resistor, Some(Value::new(1_000.0, Unit::Ohm)), vec![vin, out]);
+//! c.add_part("R2", PartKind::Resistor, Some(Value::new(2_000.0, Unit::Ohm)), vec![out, NetId::GROUND]);
+//!
+//! // Solve the DC operating point; `out` settles at 3 V · 2k/(1k+2k) = 2 V.
+//! let signals = Engine::new().run(&c, &Analysis::OperatingPoint).unwrap();
+//! assert!(!signals.is_empty());
+//! ```
 
 mod eig;
 mod expr;
@@ -25,12 +44,15 @@ use std::fmt;
 
 use mna::{ReusableSolver, System};
 use mna_complex::{ComplexReusableSolver, ComplexSymbolic, ComplexSystem, COMPLEX_KLU_THRESHOLD};
-use ohmforge_core::graph::{
+use ohmforge_core::graph::NOMINAL_TEMP_C;
+// Re-export the core data types a simulation caller needs, so `ohmforge-sim`
+// alone is a sufficient dependency (the facade; also keeps them in scope here).
+pub use ohmforge_core::graph::{
     BjtModel, Circuit, DiodeModel, Line, LineKind, MosfetModel, NetId, Part, PartKind, Polarity,
-    Switch, Waveform, NOMINAL_TEMP_C,
+    Switch, Waveform,
 };
-use ohmforge_core::value::Value;
-use ohmforge_core::{Complex, Domain, Signal, SignalData, Unit};
+pub use ohmforge_core::value::Value;
+pub use ohmforge_core::{Complex, Domain, Signal, SignalData, Unit};
 
 /// The time-integration method for a transient analysis (`CP-SIM-M10.2`).
 ///
@@ -116,6 +138,10 @@ pub enum Analysis {
     /// [`Signal`] of the per-run samples (the x axis is the run index), from which
     /// a spread (std-dev, min/max) follows. A fixed `seed` reproduces the samples
     /// bit-for-bit; a different seed gives a different-but-deterministic draw.
+    ///
+    /// Stability: exact sample values are reproducible within a given version
+    /// but are **not** a cross-version contract — the sampling algorithm may
+    /// evolve, so do not pin specific drawn values across releases.
     MonteCarlo {
         seed: u64,
         runs: usize,

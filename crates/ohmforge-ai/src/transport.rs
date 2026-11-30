@@ -110,8 +110,10 @@ impl Transport for MockTransport {
 ///   TODO. The native path is the supported one; the browser build never pulls
 ///   this stack (the dependency lives in a `cfg(not(wasm32))` table).
 ///
-/// The dependency is **opt-in**: with the `http` feature off (the default), the
-/// crate is dependency-free and `wasm32`-clean and this type does not exist.
+/// The network dependency is **opt-in**: with the `http` feature off (the
+/// default) no network/TLS stack is pulled and this type does not exist. (The
+/// crate still depends on `ohmforge-shell`, so it is not itself `wasm32`-clean;
+/// that extraction is tracked for a later release.)
 ///
 /// [`send`]: Transport::send
 #[cfg(feature = "http")]

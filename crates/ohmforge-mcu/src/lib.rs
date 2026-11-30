@@ -5,16 +5,17 @@
 //! firmware runs against a simulated circuit. See `docs/ARCHITECTURE.md` §
 //! "Board & MCU emulation."
 //!
-//! Planned cores (docs/ROADMAP.md):
-//! - `avr`     — ATmega328P (Arduino Uno/Nano), ATmega2560, ATtiny  (M1/M2)
-//! - `cortexm` — RP2040 (Raspberry Pi Pico), STM32-class            (M2/M3)
-//! - `xtensa`  — ESP32 (Xtensa LX6)                                 (M7)
-//! - `riscv`   — RV32I(MC) for ESP32-C-class                        (later)
+//! Cores (see `docs/ROADMAP.md` for what is next):
+//! - `avr`     — ATmega328P (Arduino Uno/Nano), ATmega2560, ATtiny
+//! - `cortexm` — RP2040 (Raspberry Pi Pico) and STM32-class (Cortex-M0+/M3/M4)
+//! - `xtensa`  — ESP32 (Xtensa LX6)
+//!
+//! A RISC-V core (RV32I for ESP32-C-class) is not yet implemented.
 //!
 //! The cores are **pure computation** — no wall-clock, no randomness, no I/O —
 //! so a run is deterministic and the crate builds for `wasm32-unknown-unknown`.
-//! Co-simulation wiring (pins ↔ circuit nodes) is M2; M1 establishes the
-//! [`McuCore`] trait and an instruction-stepping [`avr`] core.
+//! Firmware drives the [`McuCore`] trait; the co-simulation bridge maps its pins
+//! onto circuit nodes through a [`PinIo`] exchange.
 
 pub mod avr;
 pub mod boundary;

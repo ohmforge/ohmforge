@@ -49,3 +49,7 @@ ohmforge-fmt = { workspace = true }
 # what keeps the host workspace gates green.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
+
+[package.metadata.docs.rs]
+# Render the feature-gated API (http/relay/toolchain/parallel) on docs.rs.
+all-features = true

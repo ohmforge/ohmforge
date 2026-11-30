@@ -8,7 +8,7 @@ repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 readme = "README.md"
-description = "Terminal UI: schematic renderer, braille waveform plots, dockable panels. Built on ratatui."
+description = "Terminal UI: schematic renderer, braille waveform plots, dockable panels."
 
 [lints]
 workspace = true

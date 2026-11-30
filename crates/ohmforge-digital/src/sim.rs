@@ -580,7 +580,8 @@ impl Sim {
         if out != g.last_output {
             g.last_output = out;
             let (driver, delay) = (g.output, g.delay);
-            self.queue.schedule(self.now.saturating_add(delay), driver, out);
+            self.queue
+                .schedule(self.now.saturating_add(delay), driver, out);
         }
     }
 

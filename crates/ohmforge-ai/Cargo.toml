@@ -14,9 +14,10 @@ description = "AI copilot: Claude client, tool definitions over the circuit API,
 workspace = true
 
 [features]
-# The real network transport, OPT-IN. With the feature OFF (the default) the
-# crate is dependency-free and `wasm32`-clean — `reqwest`/`serde_json` appear in
-# the tree only under `--features http`. Enabling it wires `HttpTransport::send`
+# The real network transport, OPT-IN. With the feature OFF (the default) no
+# network/TLS stack is pulled — `reqwest`/`serde_json` appear in the tree only
+# under `--features http`. (The crate still depends on `ohmforge-shell`, so it
+# is not wasm32-clean on its own.) Enabling it wires `HttpTransport::send`
 # to a live Claude Messages round-trip: a native `reqwest` blocking client
 # (rustls, so no system-TLS/OpenSSL requirement), with the `wasm32` `fetch` path
 # left as a documented TODO stub. `serde_json` builds the request body and
@@ -56,3 +57,7 @@ reqwest = { version = "0.12", optional = true, default-features = false, feature
     "rustls-tls",
 ] }
 serde_json = { version = "1", optional = true }
+
+[package.metadata.docs.rs]
+# Render the feature-gated API (http/relay/toolchain/parallel) on docs.rs.
+all-features = true

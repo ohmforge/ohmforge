@@ -50,7 +50,7 @@ New here? → **[getting-started tutorial](docs/tutorials/getting-started.md)**.
 
 | | |
 |---|---|
-| **Students & educators** | A deterministic, bit-for-bit engine you can trust for autograding, plus an offline no-key tutor that runs in a browser tab. |
+| **Students & educators** | A deterministic engine (bit-for-bit reproducible on a given build) you can trust for autograding, plus an offline no-key tutor that runs in a browser tab. |
 | **Makers & hobbyists** | Flash your firmware *in simulation first* — the MCU reads a real solved analog node through its ADC and drives a pin back. |
 | **Embedded & EE pros** | Scriptable, deterministic analog+firmware co-sim you can gate in CI. No cloud, no license server, runs over SSH. |
 | **AI / dev-tool folks** | A copilot that *acts through the same tools you do* and verifies its claims by running the simulator — plus a no-key offline mode. |
