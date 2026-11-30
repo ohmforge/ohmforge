@@ -28,6 +28,7 @@ use std::fmt;
 /// What can go wrong lexing, parsing, or evaluating an expression. Carried out of
 /// the evaluator so the caller can turn it into its own error without a panic.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ExprError {
     /// The source was empty or all whitespace.
     Empty,

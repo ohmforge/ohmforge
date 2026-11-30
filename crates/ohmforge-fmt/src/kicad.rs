@@ -67,6 +67,7 @@ use ohmforge_core::value::Value;
 
 /// A KiCad-netlist import failure.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum KicadError {
     /// The s-expression could not be tokenized/parsed (unbalanced parens, an
     /// unterminated quoted string, or trailing junk). Carries a reason.

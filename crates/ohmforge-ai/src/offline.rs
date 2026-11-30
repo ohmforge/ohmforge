@@ -536,6 +536,7 @@ pub mod calc {
 
     /// Why a calculator rejected its inputs.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[non_exhaustive]
     pub enum CalcError {
         /// A value that must be finite was `NaN` or infinite.
         NotFinite,

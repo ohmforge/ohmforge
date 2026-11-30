@@ -535,6 +535,7 @@ pub const EMIT_FIRMWARE_TOOL: &str = "emit_firmware";
 /// A failure parsing an Intel HEX firmware image, tagged with the 1-based record
 /// line it occurred on (like the format parsers' line-tagged errors).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HexError {
     /// The image had no records at all.
     Empty,

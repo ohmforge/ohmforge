@@ -61,6 +61,11 @@ pub enum IntegrationMethod {
 }
 
 /// The analyses the engine can run.
+///
+/// # Stability
+/// Not `#[non_exhaustive]`: callers construct an `Analysis` to call `Engine::run`,
+/// so the variants and their fields are a deliberate public contract. Growing
+/// them is a breaking change (minor pre-1.0, or major), never silent.
 #[derive(Debug, Clone)]
 pub enum Analysis {
     /// DC operating point (capacitors open, inductors shorted).
@@ -122,6 +127,7 @@ pub enum Analysis {
 
 /// What can go wrong assembling or solving a circuit.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum SimError {
     /// A part that needs a value (R/C/V) has none.
     MissingValue(String),
@@ -844,6 +850,12 @@ pub trait NonlinearDevice {
 /// [`NonlinearDevice::linearize`]. Every vector is in the device's terminal order.
 /// Public so external device models (`CP-SIM-M4.1`) can construct one; the fields
 /// are the same multiport Norton equivalent the built-in devices return.
+///
+/// # Stability
+/// The three fields are a deliberate public contract; one would be added only in
+/// a (pre-1.0) minor or major bump. Prefer [`Companion::new`] so such a change
+/// stays source-compatible for external constructors.
+#[derive(Debug, Clone)]
 pub struct Companion {
     /// Terminal currents `I_i` (the current flowing *from node `i` into the
     /// device*) at the linearization point — the solver's current-convergence
@@ -858,6 +870,14 @@ pub struct Companion {
     /// Jacobian `g[i][j] = ∂I_i/∂V_j`, a dense `n × n` block in terminal order
     /// (possibly asymmetric — a transconductance is not reciprocal).
     pub g: Vec<Vec<f64>>,
+}
+
+impl Companion {
+    /// Assemble a companion from terminal currents `i`, equivalent-source
+    /// injections `i_eq`, and the Jacobian block `g` (all in terminal order).
+    pub fn new(i: Vec<f64>, i_eq: Vec<f64>, g: Vec<Vec<f64>>) -> Self {
+        Self { i, i_eq, g }
+    }
 }
 
 /// A factory that builds a plugin [`NonlinearDevice`] from the [`Part`] that

@@ -37,6 +37,7 @@ use ohmforge_core::signal::{Domain, Signal, SignalData};
 /// error is about the *shape* of the signals handed in, so it names the offending
 /// signal instead.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WaveformError {
     /// No signals were given — there is nothing to export.
     NoSignals,

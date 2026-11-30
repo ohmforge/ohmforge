@@ -1428,6 +1428,8 @@ fn bitfield_mask(width: u8) -> u32 {
     }
 }
 
+impl crate::sealed::Sealed for CortexM {}
+
 impl McuCore for CortexM {
     fn step(&mut self) {
         // A core halted on an unimplemented opcode makes no further progress.

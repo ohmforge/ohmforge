@@ -417,6 +417,7 @@ fn parse_repeat_head(head: &str, line: usize) -> Result<Item, ScriptError> {
 
 /// Everything that can go wrong parsing or running a script.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ScriptError {
     /// The script could not be parsed (unbalanced braces, bad header, …).
     Parse { line: usize, msg: String },

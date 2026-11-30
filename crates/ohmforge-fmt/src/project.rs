@@ -99,6 +99,7 @@ const UNIT_SYMBOLS: &[(&str, Unit)] = &[
 
 /// A load failure, tagged with the 1-based source line it occurred on.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ProjectError {
     pub line: usize,
     pub kind: ErrorKind,
@@ -106,6 +107,7 @@ pub struct ProjectError {
 
 /// What went wrong on a line.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ErrorKind {
     /// The file did not open with `!ee-project <version>`.
     MissingHeader,
@@ -166,6 +168,7 @@ impl fmt::Display for ErrorKind {
                 let why = match e {
                     ParseError::Empty => "value is empty",
                     ParseError::NotANumber => "not a valid number",
+                    _ => "invalid value",
                 };
                 write!(f, "bad value: {why}")
             }

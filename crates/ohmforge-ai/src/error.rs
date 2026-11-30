@@ -12,6 +12,7 @@ use std::fmt;
 
 /// Anything that can go wrong talking to the model or running the tool loop.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AiError {
     /// The transport could not complete the request (network, HTTP status, or
     /// a stub that is not wired yet). Carries a human-readable reason.

@@ -28,7 +28,7 @@ pub use bode::{corner_3db, Bode};
 pub use dmm::{measure, DmmMode, DmmReading, Multimeter};
 pub use eye::{EyeDiagram, EyeMetrics};
 pub use fft::{fft, magnitude_spectrum, peak_bin, Window};
-pub use funcgen::{FuncGen, Waveform};
+pub use funcgen::{FuncGen, GenWaveform};
 pub use logic_analyzer::{
     decode_i2c, decode_spi, decode_uart, DigitalChannel, I2cEvent, Level, LogicAnalyzer, Parity,
     SpiConfig, UartConfig, UartFrame,

@@ -358,6 +358,8 @@ impl Xtensa {
     }
 }
 
+impl crate::sealed::Sealed for Xtensa {}
+
 impl McuCore for Xtensa {
     fn step(&mut self) {
         let base = self.pc;

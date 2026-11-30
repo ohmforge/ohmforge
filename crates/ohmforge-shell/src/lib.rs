@@ -1782,6 +1782,7 @@ fn kind_label(kind: &PartKind) -> &str {
 
 /// Everything that can go wrong executing a shell command.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ShellError {
     /// The first word was not a known command.
     UnknownCommand(String),
@@ -1861,6 +1862,7 @@ impl fmt::Display for ShellError {
                 let why = match source {
                     ParseError::Empty => "is empty",
                     ParseError::NotANumber => "is not a valid number",
+                    _ => "is invalid",
                 };
                 write!(f, "{field} {why}")
             }

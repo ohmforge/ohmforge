@@ -49,7 +49,10 @@ pub fn fft(a: &mut [Complex]) {
     if n <= 1 {
         return;
     }
-    debug_assert!(n.is_power_of_two(), "fft length must be a power of two");
+    // A hard precondition, enforced in release too: a non-power-of-two length
+    // would otherwise index out of bounds in the butterfly below. Callers that
+    // can't guarantee it should zero-pad via `magnitude_spectrum`.
+    assert!(n.is_power_of_two(), "fft length must be a power of two");
 
     // Decimation-in-time bit-reversal permutation.
     let mut j = 0usize;

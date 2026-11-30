@@ -74,6 +74,7 @@ pub(crate) struct Parsed {
 
 /// Everything that can go wrong parsing a session text.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SessionError {
     /// The file did not open with `!ee-session <version>`.
     MissingHeader,

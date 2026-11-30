@@ -34,6 +34,7 @@ pub struct OnboardPart {
 
 /// Why a board manifest failed to parse. Carries the 1-based line number.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ManifestError {
     /// A directive this parser does not recognise.
     UnknownDirective { line: usize, directive: String },

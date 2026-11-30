@@ -122,6 +122,7 @@ pub mod models;
 
 /// An import failure, tagged with the 1-based source line it occurred on.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SpiceError {
     pub line: usize,
     pub kind: ErrorKind,
@@ -129,6 +130,7 @@ pub struct SpiceError {
 
 /// What went wrong on a line.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ErrorKind {
     /// An element line had fewer than `Ref node1 node2 value` (4 fields).
     TooFewFields { got: usize },

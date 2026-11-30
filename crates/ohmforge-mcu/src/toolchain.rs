@@ -53,6 +53,7 @@ pub enum Toolchain {
 
 /// Why compile orchestration could not produce a HEX image.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ToolchainError {
     /// No supported toolchain was found on `PATH`.
     NotFound,

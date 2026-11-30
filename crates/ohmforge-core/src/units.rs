@@ -2,6 +2,10 @@
 //! correctly and dimensionally-wrong wiring can be caught early.
 
 /// The physical dimension of a [`crate::Value`].
+///
+/// # Stability
+/// Not `#[non_exhaustive]`: callers match these units exhaustively. Adding one is
+/// a breaking change (minor pre-1.0, or major).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Unit {
     Volt,

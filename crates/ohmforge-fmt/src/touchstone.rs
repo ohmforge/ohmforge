@@ -53,6 +53,7 @@ use ohmforge_core::Complex;
 /// it is about the *shape* of the data rather than a source line, except for the
 /// parse variants that carry the offending 1-based line.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum TouchstoneError {
     /// No frequency points were given — there is nothing to export.
     NoPoints,

@@ -84,6 +84,11 @@ impl TruthTable {
     ///
     /// `inputs` must be `0..=16` (a table caps at 2^16 rows) and `outputs`
     /// `1..=64`.
+    ///
+    /// # Panics
+    /// Panics if those ranges are violated — a hard programmer-facing
+    /// precondition, not a runtime error (sizes are known at the call site, never
+    /// driven by circuit input).
     pub fn from_fn(inputs: usize, outputs: usize, f: impl Fn(usize) -> u64) -> Self {
         assert!(inputs <= 16, "truth table is capped at 16 input bits");
         assert!((1..=64).contains(&outputs), "outputs must be 1..=64 bits");
@@ -179,6 +184,7 @@ pub enum Expr {
 
 /// Why parsing a boolean [`Expr`] failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ExprError {
     /// An identifier that is not one of the declared input names.
     UnknownName(String),

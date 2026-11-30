@@ -32,6 +32,13 @@ pub mod toolchain;
 pub use boundary::{InputThresholds, OutputDrive, Thevenin};
 pub use pin::{PinDrive, PinId, PinIo};
 
+mod sealed {
+    /// Seals [`McuCore`]: the set of supported cores is first-party, so
+    /// downstream crates cannot implement it. (Unsealing later is a
+    /// non-breaking change, should an external-core story ever be added.)
+    pub trait Sealed {}
+}
+
 /// A microcontroller core the emulator can run.
 ///
 /// The core executes whole instructions ("instruction-accurate"): cycle counts
@@ -47,7 +54,8 @@ pub use pin::{PinDrive, PinId, PinIo};
 /// and [`pin_count`](McuCore::pin_count) sizes that exchange. The core itself
 /// knows nothing about the analog engine — it only reads input voltages and
 /// writes pin drives; the loop reconciles those with the circuit graph.
-pub trait McuCore {
+#[allow(private_bounds)] // intentional sealed-trait pattern (see `sealed::Sealed`)
+pub trait McuCore: sealed::Sealed {
     /// Execute exactly one instruction (or service one pending interrupt),
     /// advancing the program counter and the core's cycle counter.
     fn step(&mut self);
@@ -92,6 +100,7 @@ pub trait McuCore {
 
 /// Why a firmware image could not be loaded.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FirmwareError {
     /// The image format is recognised but not yet supported (e.g. ELF).
     UnsupportedFormat,

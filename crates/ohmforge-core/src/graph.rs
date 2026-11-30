@@ -28,6 +28,12 @@ pub struct PartId(pub u32);
 
 /// The kind of a part. This is deliberately small at M0; `ohmforge-devices` will grow
 /// the real model library (see docs/ROADMAP.md).
+///
+/// # Stability
+/// Intentionally not `#[non_exhaustive]`: new behaviour is added as circuit-level
+/// relations (`Circuit::couple` / `add_line` / `add_switch`), not new variants, so
+/// exhaustive matches stay valid. A genuinely new variant is a breaking change,
+/// landing only in a minor (pre-1.0) or major release.
 #[derive(Debug, Clone)]
 pub enum PartKind {
     Resistor,
@@ -183,6 +189,11 @@ impl Default for DiodeModel {
 ///
 /// [`Expr`](Waveform::Expr) carries an owned expression string, so `Waveform` is
 /// [`Clone`] but not `Copy`.
+///
+/// # Stability
+/// Not `#[non_exhaustive]`: callers construct and exhaustively match these
+/// variants, so the set is a deliberate public contract. A new variant is a
+/// breaking change (minor pre-1.0, or major).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum Waveform {
     /// Constant source — the part's own [`Value`] magnitude is the level. This is

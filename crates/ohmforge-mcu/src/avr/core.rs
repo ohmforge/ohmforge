@@ -799,6 +799,8 @@ impl Avr {
     }
 }
 
+impl crate::sealed::Sealed for Avr {}
+
 impl McuCore for Avr {
     fn step(&mut self) {
         // Service a pending interrupt before fetching the next instruction.

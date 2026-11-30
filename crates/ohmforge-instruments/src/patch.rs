@@ -651,6 +651,7 @@ fn expect_signal(node: usize, port: &Port) -> Result<&Signal, PatchError> {
 /// An error building or evaluating a patch. Every failure mode is one of these —
 /// the patcher never panics or loops on bad wiring.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PatchError {
     /// The graph has a cycle; the field lists the node indices on it.
     Cycle(Vec<usize>),

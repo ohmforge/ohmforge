@@ -119,6 +119,12 @@ pub enum SignalData {
 }
 
 /// A named, unit-carrying waveform: `y` sampled at each `x`.
+///
+/// # Stability
+/// The field set is a deliberate public contract: `x.len() == y.len()` always
+/// holds (enforced by the [`Signal::time`]/[`Signal::freq`] constructors). The
+/// fields are stable for 0.x; adding one is treated as a breaking change and
+/// lands only in a minor (pre-1.0) or major bump, never silently.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Signal {
     /// Human label, e.g. `"v(out)"` or `"i(R1)"`.
@@ -136,7 +142,7 @@ pub struct Signal {
 impl Signal {
     /// Build a real-valued time-domain signal (the transient common case).
     pub fn time(name: impl Into<String>, unit: Unit, x: Vec<f64>, y: Vec<f64>) -> Self {
-        debug_assert_eq!(x.len(), y.len(), "x and y must be the same length");
+        assert_eq!(x.len(), y.len(), "x and y must be the same length");
         Self {
             name: name.into(),
             unit,
@@ -149,7 +155,7 @@ impl Signal {
     /// Build a complex-valued frequency-domain signal (the AC common case);
     /// `x` is frequency in hertz.
     pub fn freq(name: impl Into<String>, unit: Unit, x: Vec<f64>, y: Vec<Complex>) -> Self {
-        debug_assert_eq!(x.len(), y.len(), "x and y must be the same length");
+        assert_eq!(x.len(), y.len(), "x and y must be the same length");
         Self {
             name: name.into(),
             unit,
