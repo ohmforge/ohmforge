@@ -28,6 +28,13 @@ _Nothing yet. Open a [Discussion](https://github.com/ohmforge/ohmforge/discussio
 - Digital `Expr` lexer panicked on multi-byte UTF-8 input (found by the new fuzzing); now iterates `char_indices`.
 - README `cargo run -p ohmforge` commands disambiguated to `--bin of`/`--bin eesh` (two binaries).
 
+### Hardened for the first crates.io release (from a library-readiness audit)
+- Every public error type is now `#[non_exhaustive]`, so future variants stay additive.
+- Renamed `ohmforge_instruments::Waveform` → `GenWaveform` (ends the collision with `ohmforge_core::Waveform`); sealed `McuCore`; added `Debug`/`Clone` + a constructor to `sim::Companion`.
+- `ohmforge-sim` re-exports the core data types (`Circuit`/`Value`/`Unit`/`Signal`/…) so it is a sufficient dependency; `ohmforge-core` gained `Display` on `Value`/`Unit` and `Display` + `std::error::Error` on `ParseError`.
+- Robustness: the relay frame reader caps an attacker-declared length, the digital scheduler uses saturating time, and the parallel executor propagates a worker panic identically to the sequential path.
+- Packaging: each crate now ships its Apache-2.0 `LICENSE-APACHE` + `NOTICE`, declares `docs.rs` all-features, and drops the yanked `clipboard-win`. Corrected stale/over-stated docs (bit-for-bit reproducibility scoped to a build; `ohmforge-ai` no longer claims wasm-clean).
+
 ## [0.8.1]
 
 ### Added
