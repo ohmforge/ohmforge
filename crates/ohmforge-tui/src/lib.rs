@@ -15,6 +15,7 @@ pub mod current;
 pub mod overlay;
 pub mod playback;
 pub mod plot;
+#[cfg(feature = "terminal")]
 pub mod run;
 pub mod schematic;
 pub mod screen;
@@ -28,6 +29,7 @@ pub use current::{branch_currents, flow_glyph, BranchCurrent, BranchCurrents};
 pub use overlay::{NodeVoltages, Overlay};
 pub use playback::Playback;
 pub use plot::Plot;
+#[cfg(feature = "terminal")]
 pub use run::run;
 pub use schematic::Schematic;
 pub use screen::{Pane, Screen};

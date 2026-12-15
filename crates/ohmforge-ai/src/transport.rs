@@ -111,9 +111,9 @@ impl Transport for MockTransport {
 ///   this stack (the dependency lives in a `cfg(not(wasm32))` table).
 ///
 /// The network dependency is **opt-in**: with the `http` feature off (the
-/// default) no network/TLS stack is pulled and this type does not exist. (The
-/// crate still depends on `ohmforge-shell`, so it is not itself `wasm32`-clean;
-/// that extraction is tracked for a later release.)
+/// default) no network/TLS stack is pulled, this type does not exist, and the
+/// crate is `wasm32`-clean — it pulls `ohmforge-shell`/`ohmforge-tui` with the
+/// terminal backend off, so no crossterm reaches the WASM build.
 ///
 /// [`send`]: Transport::send
 #[cfg(feature = "http")]

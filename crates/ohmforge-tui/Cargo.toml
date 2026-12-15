@@ -22,4 +22,13 @@ ohmforge-instruments = { workspace = true }
 # `windows` re-enables crossterm's Windows backend (winapi/crossterm_winapi, which
 # crossterm target-gates to `cfg(windows)`, so it's inert elsewhere). Without it,
 # `cargo build` on Windows hits crossterm's own compile_error. (CI: windows-latest.)
-crossterm = { version = "0.28", default-features = false, features = ["events", "windows"] }
+crossterm = { version = "0.28", default-features = false, features = ["events", "windows"], optional = true }
+
+[features]
+# The crossterm-backed live terminal driver (`ohmforge_tui::run`). On by default
+# so the binary gets a working TUI; `ohmforge-shell` (and thus `ohmforge-ai`)
+# depend on this crate with `default-features = false`, keeping the pure render
+# and state types (Plot, App, Backend, Screen, …) available while pulling no
+# terminal stack — so that dependency path stays WASM-clean.
+default = ["terminal"]
+terminal = ["dep:crossterm"]

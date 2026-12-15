@@ -14,7 +14,7 @@
 //!
 //! The model is reached through a synchronous [`Transport`] trait, never a
 //! hard-wired HTTP client, so the whole copilot loop is unit-testable with **no
-//! network** and the default build pulls in no TLS stack:
+//! network**, and the default build pulls in no TLS stack and is `wasm32`-clean:
 //!
 //! * [`message`] — Messages-API-shaped types: [`ModelRequest`], [`Message`],
 //!   [`ContentBlock`]s (text / tool-use / tool-result), [`Tool`] definitions,

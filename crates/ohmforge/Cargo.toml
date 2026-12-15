@@ -33,7 +33,7 @@ ohmforge-digital = { workspace = true }
 ohmforge-mcu = { workspace = true }
 ohmforge-instruments = { workspace = true }
 ohmforge-fmt = { workspace = true }
-ohmforge-tui = { workspace = true }
+ohmforge-tui = { workspace = true, features = ["terminal"] }  # the binary drives the live TUI (crossterm)
 ohmforge-shell = { workspace = true }
 ohmforge-ai = { workspace = true }
 

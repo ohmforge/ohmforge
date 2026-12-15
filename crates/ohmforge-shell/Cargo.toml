@@ -16,7 +16,7 @@ workspace = true
 [dependencies]
 ohmforge-core = { workspace = true }
 ohmforge-sim = { workspace = true }
-ohmforge-tui = { workspace = true }
+ohmforge-tui = { workspace = true }  # inherits default-features = false (no crossterm; keeps ohmforge-ai WASM-clean)
 # ohmforge-instruments supplies the Bode widget for rendering `run ac`/`run tf` results
 # (CP-UX-M8.2). The arrow is acyclic: ohmforge-instruments depends only on ohmforge-core/ohmforge-sim.
 ohmforge-instruments = { workspace = true }

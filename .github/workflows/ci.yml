@@ -69,8 +69,10 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       # The compute core (core + sim + digital) must stay I/O-free and
-      # WASM-clean (CP-PLAT.3) — all three are advertised as such.
-      - run: cargo check -p ohmforge-core -p ohmforge-sim -p ohmforge-digital --target wasm32-unknown-unknown
+      # WASM-clean (CP-PLAT.3). ohmforge-ai (http off) is included too: the 0.9.1
+      # extraction gated tui's crossterm backend behind a feature so the copilot
+      # path (ai -> shell -> tui) no longer pulls a terminal stack on wasm.
+      - run: cargo check -p ohmforge-core -p ohmforge-sim -p ohmforge-digital -p ohmforge-ai --target wasm32-unknown-unknown
 
   aarch64:
     name: aarch64 cross-build (CP-PLAT.2)
