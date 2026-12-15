@@ -8,13 +8,21 @@
 /// a breaking change (minor pre-1.0, or major).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Unit {
+    /// Electric potential, volts (V).
     Volt,
+    /// Current, amperes (A).
     Ampere,
+    /// Resistance, ohms (Ω).
     Ohm,
+    /// Capacitance, farads (F).
     Farad,
+    /// Inductance, henries (H).
     Henry,
+    /// Frequency, hertz (Hz).
     Hertz,
+    /// Time, seconds (s).
     Second,
+    /// Power, watts (W).
     Watt,
     /// Dimensionless (gain, count, ratio).
     None,

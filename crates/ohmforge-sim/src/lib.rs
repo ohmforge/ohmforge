@@ -31,6 +31,7 @@
 //! let signals = Engine::new().run(&c, &Analysis::OperatingPoint).unwrap();
 //! assert!(!signals.is_empty());
 //! ```
+#![warn(missing_docs)]
 
 mod eig;
 mod expr;
@@ -94,28 +95,43 @@ pub enum Analysis {
     OperatingPoint,
     /// Time-domain transient over `duration` seconds. `step` is the timestep;
     /// `None` picks `duration / 1000`.
-    Transient { duration: f64, step: Option<f64> },
+    Transient {
+        /// Total simulated time, in seconds.
+        duration: f64,
+        /// Fixed timestep in seconds; `None` picks `duration / 1000`.
+        step: Option<f64>,
+    },
     /// Small-signal AC sweep (Bode) over `[f_start, f_stop]` hertz, log-spaced at
     /// `points_per_decade`. The circuit is linearized about its DC operating point
     /// and driven by a 1∠0 stimulus on every source marked as an AC drive (a
     /// source carrying a [`Waveform::Sine`]). (`CP-SIM-M1.4`.)
     Ac {
+        /// Start frequency, in hertz.
         f_start: f64,
+        /// Stop frequency, in hertz.
         f_stop: f64,
+        /// Number of log-spaced points per decade.
         points_per_decade: u32,
     },
     /// Sweep an independent source's value across `[start, stop]` by `step`,
     /// recording the operating point at each point. (CP-SIM-M1.5.)
     DcSweep {
+        /// Reference designator of the source to sweep.
         source: String,
+        /// Start value.
         start: f64,
+        /// Stop value.
         stop: f64,
+        /// Increment between points.
         step: f64,
     },
     /// Repeat an inner analysis once per value of a source/parameter. (CP-SIM-M1.5.)
     Parametric {
+        /// Reference designator of the source / parameter to vary.
         source: String,
+        /// The values to run `inner` at.
         values: Vec<f64>,
+        /// The analysis to repeat at each value.
         inner: Box<Analysis>,
     },
     /// Small-signal **noise** analysis (`CP-SIM-M2.1`). Propagate every component's
@@ -126,9 +142,13 @@ pub enum Analysis {
     /// output voltage PSD in **V²/Hz**. Reuses the complex-MNA transimpedance from
     /// each noise source to the output, exactly as the AC path linearizes.
     Noise {
+        /// Node whose output-referred noise PSD is computed.
         output: NetId,
+        /// Start frequency, in hertz.
         f_start: f64,
+        /// Stop frequency, in hertz.
         f_stop: f64,
+        /// Number of log-spaced points per decade.
         points_per_decade: u32,
     },
     /// **Monte-Carlo** tolerance analysis (`CP-SIM-M2.2`). Run `inner` `runs` times,
@@ -143,10 +163,15 @@ pub enum Analysis {
     /// but are **not** a cross-version contract — the sampling algorithm may
     /// evolve, so do not pin specific drawn values across releases.
     MonteCarlo {
+        /// PRNG seed; a fixed seed reproduces the draw within a version.
         seed: u64,
+        /// Number of randomized runs.
         runs: usize,
+        /// Node whose value is recorded each run.
         output: NetId,
+        /// Sample index within each run's result to record.
         sample: usize,
+        /// The analysis to run each iteration.
         inner: Box<Analysis>,
     },
 }

@@ -25,7 +25,9 @@ pub enum Domain {
 /// the compute core stays dependency-free and `wasm32`-clean.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Complex {
+    /// Real part.
     pub re: f64,
+    /// Imaginary part.
     pub im: f64,
 }
 
@@ -35,6 +37,7 @@ impl Complex {
     /// The multiplicative identity `1 + 0j`.
     pub const ONE: Complex = Complex { re: 1.0, im: 0.0 };
 
+    /// Construct a complex sample from real and imaginary parts.
     pub const fn new(re: f64, im: f64) -> Self {
         Self { re, im }
     }

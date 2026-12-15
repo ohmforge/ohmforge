@@ -6,6 +6,7 @@
 //! the same model runs in the TUI, headless, and in the browser.
 //!
 //! See `docs/ARCHITECTURE.md` for how this fits the rest of the workspace.
+#![warn(missing_docs)]
 
 pub mod graph;
 pub mod signal;

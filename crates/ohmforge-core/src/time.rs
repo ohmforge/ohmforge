@@ -8,5 +8,6 @@ pub type Seconds = f64;
 /// MCU co-simulation bridge). `TODO(M1)`: back this with a binary heap.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Event {
+    /// The simulation time at which the event fires.
     pub at: Seconds,
 }

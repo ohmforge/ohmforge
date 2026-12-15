@@ -8,11 +8,14 @@ use crate::units::Unit;
 /// A magnitude paired with its physical [`Unit`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Value {
+    /// The numeric magnitude, in the `unit`'s base SI unit (e.g. ohms, farads).
     pub magnitude: f64,
+    /// The physical dimension `magnitude` is expressed in.
     pub unit: Unit,
 }
 
 impl Value {
+    /// Construct a value from a magnitude and its unit.
     pub const fn new(magnitude: f64, unit: Unit) -> Self {
         Self { magnitude, unit }
     }
@@ -108,10 +111,13 @@ fn prefix_multiplier(c: char) -> Option<f64> {
     })
 }
 
+/// Why [`Value::parse`] rejected a string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ParseError {
+    /// The input was empty or whitespace only.
     Empty,
+    /// The input was not a recognizable engineering-notation number.
     NotANumber,
 }
 

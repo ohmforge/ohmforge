@@ -13,6 +13,7 @@ use crate::value::Value;
 pub struct NetId(pub u32);
 
 impl NetId {
+    /// The ground / reference net (node 0).
     pub const GROUND: NetId = NetId(0);
 }
 
@@ -36,9 +37,13 @@ pub struct PartId(pub u32);
 /// landing only in a minor (pre-1.0) or major release.
 #[derive(Debug, Clone)]
 pub enum PartKind {
+    /// A linear resistor (value in ohms).
     Resistor,
+    /// A capacitor (value in farads).
     Capacitor,
+    /// An inductor (value in henries).
     Inductor,
+    /// An independent voltage source (value in volts).
     VoltageSource,
     /// Independent current source (value in amperes).
     CurrentSource,
@@ -204,19 +209,28 @@ pub enum Waveform {
     /// `offset + amplitude·sin(2π·freq·t + phase)`. `freq` is in hertz, `phase_deg`
     /// in degrees. The DC/operating-point value is `offset`.
     Sine {
+        /// Peak amplitude (volts or amps), added to `offset`.
         amplitude: f64,
+        /// Frequency, in hertz.
         freq: f64,
+        /// DC offset / mean level — also the operating-point value.
         offset: f64,
+        /// Phase, in degrees.
         phase_deg: f64,
     },
     /// A repeating pulse: `v1` until `delay`, then `v2` for `width`, back to `v1`
     /// for the rest of each `period` (set `period <= 0` for a single, non-repeating
     /// pulse). The DC/operating-point value is `v1`.
     Pulse {
+        /// Baseline level before `delay` and between pulses — also the op-point value.
         v1: f64,
+        /// Pulsed level, held for `width`.
         v2: f64,
+        /// Initial delay at `v1` before the first pulse, in seconds.
         delay: f64,
+        /// Duration of each pulse at `v2`, in seconds.
         width: f64,
+        /// Repeat period, in seconds (`<= 0` for a single, non-repeating pulse).
         period: f64,
     },
     /// An arbitrary function of time `t` (seconds), given as a small expression
@@ -336,10 +350,15 @@ pub struct Switch {
 /// its terminals connect to, and (for sources) a time [`Waveform`].
 #[derive(Debug, Clone)]
 pub struct Part {
+    /// Stable identifier assigned when the part is added.
     pub id: PartId,
+    /// Human reference designator, e.g. `"R1"`.
     pub reference: String,
+    /// What kind of part this is.
     pub kind: PartKind,
+    /// Primary value (resistance / capacitance / …); `None` for parts that carry none.
     pub value: Option<Value>,
+    /// The nets its terminals connect to, in terminal order.
     pub terminals: Vec<NetId>,
     /// The source's time behavior; [`Waveform::Dc`] for everything else. Set via
     /// [`Circuit::set_waveform`]; [`Circuit::add_part`] always starts it at `Dc`.
@@ -354,6 +373,7 @@ pub struct Part {
 /// stable for the UI; resolution happens only at stamp time.
 #[derive(Debug, Clone)]
 pub struct Circuit {
+    /// The circuit's name.
     pub name: String,
     parts: Vec<Part>,
     /// Union-find parent per net id, indexed by id; `net_parent[i] == i` is a root.
@@ -411,6 +431,7 @@ impl Default for Circuit {
 }
 
 impl Circuit {
+    /// Create an empty circuit with the given name.
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -766,6 +787,7 @@ impl Circuit {
         &self.switches
     }
 
+    /// All parts in the circuit, in insertion order.
     pub fn parts(&self) -> &[Part] {
         &self.parts
     }
