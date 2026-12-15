@@ -60,7 +60,7 @@ jobs:
       - run: cargo build --workspace
 
   wasm:
-    name: wasm32 core
+    name: wasm32 compute core
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,8 +68,9 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      # The compute core must stay I/O-free and WASM-clean (CP-PLAT.3).
-      - run: cargo check -p ohmforge-core -p ohmforge-sim --target wasm32-unknown-unknown
+      # The compute core (core + sim + digital) must stay I/O-free and
+      # WASM-clean (CP-PLAT.3) — all three are advertised as such.
+      - run: cargo check -p ohmforge-core -p ohmforge-sim -p ohmforge-digital --target wasm32-unknown-unknown
 
   aarch64:
     name: aarch64 cross-build (CP-PLAT.2)

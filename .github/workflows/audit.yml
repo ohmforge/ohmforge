@@ -1,0 +1,37 @@
+name: audit
+
+# Supply-chain advisory gate (RUSTSEC): fail if any dependency has a known
+# security advisory or is yanked. Kept off the PR matrix (like fuzz/perf) so a
+# freshly-published upstream advisory never blocks an unrelated PR — it surfaces
+# on pushes that touch the lockfile/manifests, on a daily schedule, and on
+# manual dispatch instead.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/audit.yml"
+  schedule:
+    # 05:27 UTC daily — catch advisories published since the last push.
+    - cron: "27 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    name: cargo audit (RUSTSEC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit

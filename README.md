@@ -91,7 +91,7 @@ export ANTHROPIC_API_KEY=sk-...          # optional: EE_BASE_URL / ANTHROPIC_BAS
 cargo run -p ohmforge --features http --bin of -- ask "design a 5 V to 3.3 V divider and check it"
 ```
 
-The live transport is behind the opt-in `http` feature, so the default build (and the WASM core) pull **no network or TLS stack**. See [`docs/guide/ai-copilot.md`](docs/guide/ai-copilot.md).
+The live transport is behind the opt-in `http` feature, so the default build (and the WASM core) pull **no network or TLS stack**. The `http` feature needs a recent stable Rust (~1.82+, for its TLS/Unicode dependencies); the default, dependency-free build keeps the project's 1.79 MSRV. See [`docs/guide/ai-copilot.md`](docs/guide/ai-copilot.md).
 
 ## Install
 
