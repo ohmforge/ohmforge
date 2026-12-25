@@ -80,7 +80,9 @@ impl Apsr {
     }
 }
 
-/// An instruction-accurate ARM Cortex-M0+ (ARMv6-M) core.
+/// An early, partial ARM Cortex-M0+ (ARMv6-M) core. Instruction-accurate over
+/// the subset it implements; see the [module docs](super) for the scope and its
+/// limits.
 pub struct CortexM {
     /// `r0..r15`. `r15` (`PC`) here holds the address of the instruction being
     /// fetched; reads via [`reg`](CortexM::reg) return the Thumb `PC` value.

@@ -2,14 +2,15 @@
 
 The [ohmforge](https://github.com/ohmforge/ohmforge) workbench binary. One small
 Rust executable ships two entry points that orchestrate the engines, the `eesh`
-shell, the TUI, and the AI copilot:
+shell, the TUI, and the AI assistant:
 
 - **`of`** — the umbrella CLI, with subcommands.
 - **`eesh`** — launches straight into the shell REPL.
 
 This is the top of the workspace: it wires together the dependency-free compute
 core (`ohmforge-core`, `ohmforge-sim`), the digital/MCU engines, instruments,
-formats, the TUI, the shell, and the copilot into the thing you actually run.
+formats, the TUI, the shell, and the AI assistant into the thing you actually
+run.
 
 ## Usage
 
@@ -26,10 +27,10 @@ of               # drop into the eesh shell REPL (same as `eesh`)
 of demo          # RC low-pass transient, plotted as a braille scope
 of bode          # AC Bode plot of a filter
 of amp           # transistor amplifier operating point with a voltage overlay
-of cosim         # MCU firmware + circuit lockstep co-simulation
+of cosim         # AVR firmware + circuit lockstep co-simulation (ARM/Xtensa experimental)
 of tui           # the full dockable terminal UI
 of drc <file>    # offline design-rule check of a netlist/project
-of ask "<question>"   # ask the copilot a grounded question
+of ask "<question>"   # ask the AI assistant a grounded question
 of help          # list subcommands
 ```
 
@@ -47,7 +48,7 @@ eesh> run tran 5m
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

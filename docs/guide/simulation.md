@@ -68,7 +68,7 @@ Each device **stamps** its contribution into `A` and `z`:
   pattern `A[+,k]=A[k,+]=+1`, `A[−,k]=A[k,−]=−1`, and `z[k]=V`. The branch row
   enforces `v(+) − v(−) = V`; the branch unknown is the current through the
   source.
-- **Controlled sources** (`CP-SIM-M2.3`) stamp their defining relation:
+- **Controlled sources** stamp their defining relation:
   - **VCVS** (gain `E`) — a voltage-source branch whose row also couples the
     control nodes with `∓E`, enforcing `v(out) = E·v(ctrl)`. This is the ideal
     op-amp building block (see [`opamp_noninverting`](../../examples/analog/opamp_noninverting.md)).
@@ -145,6 +145,17 @@ reported as `SimError::NonConvergence`.
 A **purely linear circuit has no nonlinear devices**, so this path stamps and
 solves exactly once — identical to the plain MNA solve, with no iteration cost.
 
+> **Model-fidelity scope (be clear-eyed).** These are **textbook** device models:
+> Shockley diode, Ebers–Moll BJT, level-1 MOSFET with the body tied to the source.
+> There are **no device capacitances** (so no Miller effect, no fT, infinite
+> bandwidth), no Early voltage, and noise is resistor-thermal only. The solver
+> itself is the real, hard part and it's excellent for **linear networks, DC
+> operating point/bias, DC sweeps, and teaching** — but **AC, transient, and noise
+> results off a *transistor* are not yet trustworthy**, and nothing here has been
+> differentially validated against ngspice. Richer models (capacitances → real
+> AC/transient, Early effect, device noise) and an ngspice diff harness are the
+> top contribution areas in [`../ROADMAP.md`](../ROADMAP.md).
+
 ---
 
 ## 5. Convergence aids
@@ -214,7 +225,7 @@ initial-condition solve — capacitors held at their initial voltage (0 V),
 inductors open (`i = 0`) — then each step advances the state.
 
 - **`step = Some(h)`** runs a fixed-step march at uniform `t = k·h`.
-- **`step = None`** runs the **error-controlled adaptive** driver (`CP-SIM-M1.6`).
+- **`step = None`** runs the **error-controlled adaptive** driver.
   Each attempt estimates the local truncation error by **step doubling** — one
   step of `h` versus two of `h/2`; for a first-order method that difference *is*
   the finer solution's error. The step is accepted when the normalized error is

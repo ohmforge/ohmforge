@@ -12,6 +12,14 @@
 //! parametric sweeps, seeded Monte-Carlo, pole-zero / transfer functions, and
 //! 2-port S-parameters. `docs/ROADMAP.md` tracks what is next.
 //!
+//! The device models are textbook — level-1 MOSFET, Ebers-Moll BJT, Shockley
+//! diode, capacitance-free (no junction/Miller capacitance, no Early effect).
+//! The engine is therefore excellent for linear networks, DC bias, and
+//! teaching, but AC / transient / noise results on transistors are not yet
+//! trustworthy for real analog design, and model fidelity is self-certified
+//! (not yet validated against ngspice). Device-model depth is a priority
+//! contribution area.
+//!
 //! This crate takes no clock, no filesystem, and no unseeded randomness, and
 //! stays `wasm32`-clean — the same rules as `ohmforge-core`. The core data
 //! types a caller needs ([`Circuit`], [`Value`], [`Unit`], [`Signal`], …) are

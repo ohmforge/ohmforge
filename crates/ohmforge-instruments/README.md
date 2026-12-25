@@ -32,7 +32,7 @@ for a rendered scope trace, or `Multimeter::new("DMM").mode(DmmMode::DcVolts)`.
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

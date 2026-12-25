@@ -3,7 +3,7 @@
 The `eesh` shell for [ohmforge](https://github.com/ohmforge/ohmforge): a parser
 for the command language, tab-completion, history, and an embedded scripting
 engine for loops, parameters, and automation. The shell mutates the same
-`ohmforge_core::Circuit` the TUI and AI copilot do, so a circuit built by typing
+`ohmforge_core::Circuit` the TUI and AI assistant do, so a circuit built by typing
 commands, by clicking in the TUI, or by the AI is one and the same.
 
 At its core is a `Shell` — a testable state machine that holds a circuit and
@@ -31,7 +31,7 @@ assert!(frame.contains('\u{2524}'));
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

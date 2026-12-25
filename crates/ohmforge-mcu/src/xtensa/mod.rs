@@ -1,4 +1,6 @@
-//! An instruction-accurate Xtensa core, modelled on the **ESP32**'s Xtensa LX6.
+//! An **early, partial** Xtensa core, modelled on the **ESP32**'s Xtensa LX6.
+//! It is instruction-accurate over the small subset it implements but covers
+//! only a fraction of the ISA, so it cannot execute a real ESP32 binary.
 //!
 //! Xtensa is a 32-bit load/store RISC with sixteen address registers and
 //! **variable-length** instructions: the core encodings (RRR, RRI8, RI16, CALL,

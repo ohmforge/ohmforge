@@ -10,15 +10,13 @@
 //!   tables and multi-driver resolution.
 //! - [`EventQueue`] — a deterministic min-heap of timed events, keyed in integer
 //!   femtoseconds ([`Femtos`]) so there are no float-equality ordering hazards.
-//! - [`Sim`] — the netlist (nets, drivers, gates) and the run loop that drains
-//!   due events, re-resolves nets, and re-evaluates driven gates.
+//! - [`Sim`] — the netlist (nets, drivers, gates, flip-flops, ROM/RAM, and
+//!   HDL-lite truth tables / expressions) and the run loop that drains due
+//!   events, re-resolves nets, and re-evaluates driven gates.
 //!
 //! The crate is pure compute: no clock, no randomness, no I/O, and it builds for
 //! `wasm32-unknown-unknown`, matching the determinism rules the rest of the
 //! compute core follows.
-//!
-//! Roadmap: M1 = gates/flip-flops/counters + X/Z; M2 = memories/buses/tri-state
-//! + protocol decode; M3 = HDL-lite. (docs/ROADMAP.md)
 
 pub mod components;
 pub mod event;

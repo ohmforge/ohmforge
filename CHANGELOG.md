@@ -12,6 +12,22 @@ timestamps see the Git tag history.
 
 _Nothing yet. Open a [Discussion](https://github.com/ohmforge/ohmforge/discussions) or [Issue](https://github.com/ohmforge/ohmforge/issues) to propose the next change._
 
+## [0.9.1]
+
+**Honesty & hardening** — a library-readiness fast-follow plus an audit-driven repositioning so the public claims match the code.
+
+### Added
+- A `cargo-audit` (RUSTSEC) supply-chain gate (`.github/workflows/audit.yml`); the wasm32 CI check now also covers `ohmforge-digital` and `ohmforge-ai`.
+- `#![warn(missing_docs)]` with full public-API doc coverage on `ohmforge-core` and `ohmforge-sim`.
+
+### Changed
+- **`ohmforge-ai` is now genuinely `wasm32`-clean**: `crossterm` moved behind an optional `terminal` feature in `ohmforge-tui` (default-on for the binary), so the copilot path (`ai → shell → tui`) no longer pulls a terminal stack on wasm.
+- **Docs realigned with the implementation** (README, landing, crate docs, guides, ROADMAP): the analog engine is a genuine MNA/Newton SPICE-*architecture* solver with textbook (capacitance-free, level-1 / Ebers-Moll) device models — trustworthy for linear/DC/teaching, not yet for transistor AC/transient/noise; MCU support is **AVR (ATmega328P) co-simulation** with experimental/partial ARM Cortex-M and Xtensa cores (no ELF loader); the offline AI is a **design-rule linter + calculators + parts index**, with early grounded Q&A over a live model; KiCad is import-only and Fritzing export-only. A new honest, contributor-oriented `docs/ROADMAP.md` maps the gaps to concrete contribution areas.
+
+### Fixed
+- **AVR unknown/unsupported opcodes now halt visibly** (`halted()` / `fault_opcode()`, mirroring the Cortex-M fault surface) instead of silently executing as a no-op in release — unsupported firmware is reported, not silently mis-run.
+- Cleared 4 RUSTSEC advisories + 5 yanked/unsound dependencies (`serde_json`, `url`, `rustix`, `serde`, `pin-project-lite`) from the lockfile.
+
 ## [0.9.0]
 
 **M10 — improvements across every area** (from a six-track planning fan-out).
@@ -144,7 +160,9 @@ M0–M3 — the foundation. The first tagged release (Apache-2.0).
 - **Formats & AI**: native project format, SPICE import/export, KiCad import, BOM/VCD/CSV/Fritzing export, and a grounded Claude copilot (offline DRC + verify loop + Design/Debug/Firmware + tutor modes).
 - **Platform**: a WASM compute core + minimal browser app, a CI matrix (Linux/macOS/Windows, MSRV 1.79), aarch64 + `wasm32` builds, Criterion benches, and a bit-for-bit determinism harness.
 
-[Unreleased]: https://github.com/ohmforge/ohmforge/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/ohmforge/ohmforge/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/ohmforge/ohmforge/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/ohmforge/ohmforge/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/ohmforge/ohmforge/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ohmforge/ohmforge/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ohmforge/ohmforge/compare/v0.6.0...v0.7.0

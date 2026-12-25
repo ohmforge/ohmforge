@@ -2,24 +2,23 @@
 //!
 //! File formats and ecosystem interop. The native project format is
 //! human-readable and diff-friendly so circuits live happily in git. Also:
-//! SPICE netlist import/export, KiCad netlist import, bill-of-materials (BOM)
-//! export, and waveform export to CSV/VCD. See docs/FEATURES.md §9. (Roadmap M0
-//! native; M1 SPICE; M2 VCD; M3 KiCad/BOM.)
+//! SPICE netlist import/export, KiCad netlist import (import-only), a
+//! Fritzing-style sketch export (export-only), bill-of-materials (BOM) export,
+//! and waveform export to CSV/VCD. See docs/FEATURES.md §9.
 //!
 //! A format-by-format guide with runnable examples (incl. the SPICE `m`-vs-`meg`
 //! gotcha) lives in `docs/guide/formats.md`, and real files in
 //! `examples/formats/` are checked by `cargo test -p ohmforge-fmt --test examples`.
 //!
-//! At M3 the ecosystem reach widens: KiCad netlist import and BOM export
-//! (`CP-AF-M3.1`) and a Fritzing-style sketch exporter ([`fritzing`],
-//! `CP-AF-M3.4`) that writes the `.fz` XML describing parts and their wiring.
+//! Ecosystem reach is one-directional per tool: KiCad netlist **import** (plus
+//! BOM export), and a Fritzing-style sketch **export** ([`fritzing`]) that
+//! writes the `.fz` XML describing parts and their wiring.
 //!
-//! At M10 the RF reach lands: a Touchstone `.sNp` exporter ([`touchstone`],
-//! `CP-AF-M10.1`) that writes a swept 2-port S-parameter result as the `.s2p`
-//! every RF tool reads — taking an [`ohmforge_core::Complex`] view so the solver
-//! stays a dev-dependency — and SPICE `SINE`/`PULSE` source parsing in the
-//! [`spice`] importer so an imported deck's time-varying sources carry a
-//! [`Waveform`](ohmforge_core::Waveform).
+//! On the RF side, a Touchstone `.sNp` exporter ([`touchstone`]) writes a swept
+//! 2-port S-parameter result as the `.s2p` every RF tool reads — taking an
+//! [`ohmforge_core::Complex`] view so the solver stays a dev-dependency — and
+//! the [`spice`] importer parses `SINE`/`PULSE` sources so an imported deck's
+//! time-varying sources carry a [`Waveform`](ohmforge_core::Waveform).
 
 pub mod bom;
 pub mod fritzing;

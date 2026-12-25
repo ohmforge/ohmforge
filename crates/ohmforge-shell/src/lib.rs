@@ -1,11 +1,11 @@
 //! # ohmforge-shell (`eesh`)
 //!
 //! The dedicated shell: a parser for the command language, tab-completion,
-//! history, and (from M1) an embedded scripting engine for loops/parameters/
-//! automation. The shell mutates the same `ohmforge_core::Circuit` the TUI and AI do.
+//! history, and an embedded scripting engine for loops/parameters/automation.
+//! The shell mutates the same `ohmforge_core::Circuit` the TUI and AI do.
 //! Full command spec in docs/SHELL.md.
 //!
-//! At M0 this is the pure command engine: a [`Shell`] that holds a circuit and
+//! At its core is the pure command engine: a [`Shell`] that holds a circuit and
 //! executes one command line at a time, returning the text to print. It is a
 //! testable state machine — the crossterm readline loop is a thin wrapper added
 //! later. The grammar (one command per line, whitespace-separated):

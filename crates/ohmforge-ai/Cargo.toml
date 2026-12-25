@@ -8,7 +8,7 @@ repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 readme = "README.md"
-description = "AI copilot: Claude client, tool definitions over the circuit API, RAG over parts, verification loop, offline heuristics."
+description = "AI assistant: offline design-rule linter, calculators & parts index, plus early grounded Q&A over a real DC solve with a clone-and-measure verify primitive."
 
 [lints]
 workspace = true

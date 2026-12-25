@@ -1,14 +1,23 @@
 # Microcontroller emulation & co-simulation
 
-This guide explains how ohmforge runs **real microcontroller firmware against a
+This guide explains how ohmforge runs **microcontroller firmware against a
 simulated circuit**: the emulated cores (AVR, RP2040, an STM32-class Cortex-M3/M4,
 and an ESP32 Xtensa LX6), their peripherals, how firmware is loaded, how an MCU
 pin is bridged to a circuit net, the mixed-signal boundary, and the lockstep
 co-simulation loop (`of cosim`).
 
-The worked examples in §8 cover the two most-used cores (AVR Uno and RP2040 Pico);
-the STM32 and ESP32 cores are exercised by hand-assembled blink programs in the
-crate's test suite.
+**Maturity, up front.** **AVR (ATmega328P) is the real, usable core** and the
+focus of co-sim today. The **ARM Cortex-M (RP2040, STM32-class) and Xtensa
+(ESP32) cores are experimental/partial** — broad decode but peripheral-starved on
+ARM, and a small subset on the non-default ABI for Xtensa — so they run
+hand-assembled test programs, not stock compiled firmware. There is **no ELF
+loader**, and even on AVR the multiply family and `LPM`/`SPM` aren't modelled yet,
+so a stock avr-libc/Arduino sketch won't run as-is; the examples here are
+hand-assembled or purpose-built. The gaps (AVR MUL/LPM, a real Cortex-M memory map
++ peripherals) are tracked as contribution areas in [`../ROADMAP.md`](../ROADMAP.md).
+
+The worked examples in §8 cover AVR Uno and RP2040 Pico; the STM32 and ESP32 cores
+are exercised only by hand-assembled blink programs in the crate's test suite.
 
 It is the user-facing companion to the architecture notes in
 [`../ARCHITECTURE.md`](../ARCHITECTURE.md) § "Board & MCU emulation" and the
@@ -27,13 +36,15 @@ siblings, and the lockstep co-sim loop that joins them lives in the `of` binary.
 
 ## 1. The cores
 
-Both cores are **instruction-accurate**: they execute whole instructions and
-track a cycle counter, so simulated time maps onto the instruction stream, but
-sub-instruction timing is not modelled. Both implement the shared
+The cores execute **whole instructions** and track a cycle counter, so simulated
+time maps onto the instruction stream, but sub-instruction timing is not modelled.
+Within its implemented opcode set each core is instruction-accurate; the sets
+themselves are complete on AVR's common subset and only partial on ARM/Xtensa (see
+each core's coverage note below). All implement the shared
 [`McuCore`](../../crates/ohmforge-mcu/src/lib.rs) trait (`step`, `step_to`,
 `load_firmware`, `pin_count`, `next_event`, `step_to_cycle`).
 
-### AVR — ATmega328P (Arduino Uno / Nano)
+### AVR — ATmega328P (Arduino Uno / Nano) — the usable core
 
 An 8-bit Harvard-architecture RISC core (`ohmforge_mcu::avr`):
 
@@ -71,7 +82,7 @@ An 8-bit Harvard-architecture RISC core (`ohmforge_mcu::avr`):
 The [`Uno`](../../crates/ohmforge-mcu/src/avr/board.rs) board wraps the core at 16 MHz
 with the Arduino pin map.
 
-### Cortex-M0+ — RP2040 (Raspberry Pi Pico)
+### Cortex-M0+ — RP2040 (Raspberry Pi Pico) — experimental
 
 An ARMv6-M (Thumb) core (`ohmforge_mcu::cortexm`):
 
@@ -101,7 +112,7 @@ An ARMv6-M (Thumb) core (`ohmforge_mcu::cortexm`):
 The [`Pico`](../../crates/ohmforge-mcu/src/cortexm/board.rs) board wraps the core at
 the RP2040's 125 MHz default with the Pico pin map.
 
-### Cortex-M3/M4 — STM32-class (Thumb-2)
+### Cortex-M3/M4 — STM32-class (Thumb-2) — experimental
 
 The same `cortexm` module extends the ARMv6-M decoder to a **Thumb-2** subset for
 an STM32-class part: the 32-bit instruction forms (`MOVW`/`MOVT`, `MUL`/`MLA`,
@@ -112,7 +123,7 @@ disjoint co-sim pin block; a hand-assembled blink toggles **PC13** (the common
 "blue pill" LED). Covered by the crate's decode and board tests rather than a
 runnable `--example`.
 
-### Xtensa LX6 — ESP32
+### Xtensa LX6 — ESP32 — early/partial (cannot run a real ESP32 binary)
 
 The [`xtensa`](../../crates/ohmforge-mcu/src/xtensa/) module models an **ESP32
 (Xtensa LX6)** core over the flat **CALL0** ABI: the RRR ALU/`MOV`/`RET`/`JX`

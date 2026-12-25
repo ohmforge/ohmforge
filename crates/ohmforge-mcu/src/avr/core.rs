@@ -80,6 +80,14 @@ pub struct Avr {
     periph: Peripherals,
     /// The part this core models (memory map, pin count, vector stride, clock).
     variant: AvrVariant,
+    /// Set when the core executes an [`Instr::Unknown`] — an opcode outside the
+    /// implemented subset (e.g. `MUL`, `LPM`). The core then stops advancing (a
+    /// graceful halt) rather than silently continuing or panicking, so firmware
+    /// that hits an unimplemented opcode is diagnosed instead of producing
+    /// silently wrong results. Mirrors the Cortex-M core's fault surface.
+    halted: bool,
+    /// The opcode word that halted the core (for diagnostics), if any.
+    fault_opcode: Option<u16>,
 }
 
 impl Default for Avr {
@@ -113,6 +121,8 @@ impl Avr {
             f_cpu: variant.f_cpu,
             periph: Peripherals::with_port_count(variant.port_count),
             variant,
+            halted: false,
+            fault_opcode: None,
         };
         avr.reset();
         avr
@@ -134,6 +144,8 @@ impl Avr {
         self.pc = 0;
         self.pending = 0;
         self.cycles = 0;
+        self.halted = false;
+        self.fault_opcode = None;
         self.periph = Peripherals::with_port_count(self.variant.port_count);
     }
 
@@ -170,6 +182,19 @@ impl Avr {
     /// Elapsed CPU cycles since reset.
     pub fn cycles(&self) -> u64 {
         self.cycles
+    }
+    /// Whether the core has halted on an unimplemented opcode. Once halted the
+    /// core makes no further progress; [`fault_opcode`](Avr::fault_opcode)
+    /// reports the offending word. A host or co-simulation loop should check
+    /// this to detect firmware that uses instructions outside the implemented
+    /// subset (e.g. `MUL`, `LPM`) rather than trusting a silent result.
+    pub fn halted(&self) -> bool {
+        self.halted
+    }
+    /// The opcode word that halted the core, if it halted on an unimplemented
+    /// encoding (see [`halted`](Avr::halted)).
+    pub fn fault_opcode(&self) -> Option<u16> {
+        self.fault_opcode
     }
     /// Read general-purpose register `i` (`0..32`).
     pub fn reg(&self, i: u8) -> u8 {
@@ -788,11 +813,14 @@ impl Avr {
             }
 
             Instr::Unknown(word) => {
-                debug_assert!(
-                    false,
-                    "unimplemented AVR opcode {word:#06x} at pc {:#06x}",
-                    self.pc
-                );
+                // An opcode outside the implemented subset (e.g. MUL, LPM). Halt
+                // gracefully and record the offending word rather than silently
+                // doing nothing — a silent no-op would let firmware the core
+                // can't run produce wrong results with no error, the worst
+                // failure mode for a tool whose value is trust. A host or
+                // co-sim loop detects this via [`Avr::halted`]/[`Avr::fault_opcode`].
+                self.halted = true;
+                self.fault_opcode = Some(word);
                 1
             }
         }
@@ -803,6 +831,10 @@ impl crate::sealed::Sealed for Avr {}
 
 impl McuCore for Avr {
     fn step(&mut self) {
+        // A core halted on an unimplemented opcode makes no further progress.
+        if self.halted {
+            return;
+        }
         // Service a pending interrupt before fetching the next instruction.
         // Peripheral-sourced requests (external / pin-change edges, ADC-complete)
         // take priority over a manually requested vector, matching the datasheet
@@ -830,8 +862,9 @@ impl McuCore for Avr {
     fn step_to(&mut self, t: f64) {
         // Instruction-accurate: run whole instructions until elapsed time
         // reaches `t`. Every instruction costs at least one cycle, so time always
-        // advances and this terminates even inside a tight loop.
-        while (self.cycles as f64) / self.f_cpu < t {
+        // advances and this terminates even inside a tight loop. A halt on an
+        // unimplemented opcode also terminates the loop.
+        while !self.halted && (self.cycles as f64) / self.f_cpu < t {
             self.step();
         }
     }
@@ -849,7 +882,7 @@ impl McuCore for Avr {
         // once at entry, run whole instructions to the cycle bound, then publish
         // the resulting pin drives back for the loop to reconcile.
         self.periph.sample_inputs(io);
-        while self.cycles < until_cycle {
+        while self.cycles < until_cycle && !self.halted {
             self.step();
         }
         self.periph.publish_drives(io);
@@ -1041,6 +1074,33 @@ mod tests {
         let mut avr = with_program(&[0xE011, 0x9511]);
         run(&mut avr, 2);
         assert_eq!(avr.reg(17), 0xFF);
+    }
+
+    #[test]
+    fn unknown_opcode_halts_with_a_reported_fault() {
+        // MUL r0, r0 (0x9C00) is outside the implemented subset, so it decodes
+        // to Instr::Unknown. Executing it must halt the core and report the
+        // offending opcode — NOT silently no-op and advance into the LDI, which
+        // would produce a wrong result with no error.
+        let mut avr = with_program(&[0x9C00, 0xE10A]); // MUL r0,r0 ; LDI r16,0x1A
+        assert!(!avr.halted());
+        assert_eq!(avr.fault_opcode(), None);
+
+        avr.step(); // executes the unknown opcode
+        assert!(avr.halted(), "unknown opcode halts the core");
+        assert_eq!(
+            avr.fault_opcode(),
+            Some(0x9C00),
+            "the faulting opcode is reported"
+        );
+
+        // A halted core makes no further progress: stepping again does nothing,
+        // so the LDI after the fault never runs.
+        let cyc = avr.cycles();
+        avr.step();
+        avr.step();
+        assert_eq!(avr.cycles(), cyc, "a halted core does not advance");
+        assert_eq!(avr.reg(16), 0, "the instruction after the fault never ran");
     }
 
     #[test]

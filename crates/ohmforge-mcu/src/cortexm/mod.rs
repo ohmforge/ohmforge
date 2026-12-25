@@ -1,6 +1,9 @@
-//! An instruction-accurate ARM Cortex-M core covering ARMv6-M (Thumb, the
-//! Cortex-M0+ as on the RP2040 / Raspberry Pi Pico) and the ARMv7-M / Thumb-2
-//! additions (the Cortex-M3/M4, as on STM32-class parts).
+//! An **early, partial** ARM Cortex-M core covering a subset of ARMv6-M (Thumb,
+//! the Cortex-M0+ as on the RP2040 / Raspberry Pi Pico) and the ARMv7-M /
+//! Thumb-2 additions (the Cortex-M3/M4, as on STM32-class parts). It is
+//! instruction-accurate over the subset it implements, but the instruction
+//! coverage and peripherals are sparse, so it cannot hold a real Pico or
+//! STM32 firmware image.
 //!
 //! ARMv6-M is the Thumb instruction subset the Cortex-M0/M0+ implements: a flat
 //! 32-bit memory, sixteen 32-bit registers (`r13`=SP, `r14`=LR, `r15`=PC), the

@@ -39,8 +39,9 @@ use super::variant::XtensaVariant;
 /// Link register (`a0`) — holds the return address for `CALL0`/`CALLX0`.
 const LINK: usize = 0;
 
-/// An instruction-accurate Xtensa (LX6) core, specialised to a part by an
-/// [`XtensaVariant`].
+/// An early, partial Xtensa (LX6) core, specialised to a part by an
+/// [`XtensaVariant`]. Instruction-accurate over the subset it implements; see
+/// the [module docs](super) for the scope and its limits.
 pub struct Xtensa {
     /// Address registers `a0..a15` (`a0` is the CALL0 link register).
     regs: [u32; 16],

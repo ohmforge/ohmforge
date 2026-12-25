@@ -9,7 +9,7 @@
 //! in [`manifest`]; see docs/FEATURES.md §3. Drop-in part models (LED, 7-segment,
 //! servo, stepper, WS2812) live in [`modules`], and sensor/actuator models —
 //! thermistor, photoresistor, potentiometer, DC motor, built over the circuit
-//! primitives — live in [`sensors`]. (Roadmap M1–M9.)
+//! primitives — live in [`sensors`].
 
 pub mod manifest;
 pub mod modules;

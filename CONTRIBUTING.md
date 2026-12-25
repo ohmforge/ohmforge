@@ -1,21 +1,41 @@
 # Contributing to ohmforge
 
-Thanks for helping build a fast, friendly, AI-assisted EE playground for the terminal.
+Thanks for your interest in ohmforge — a deterministic, offline analog + AVR-firmware workbench in Rust. The hard core (a real MNA + Newton–Raphson analog solver) is solid; where the project grows is **depth**: richer device models, more firmware coverage, verification against external oracles, and polish. If you like Rust, numerical methods, emulation, or EE, there's a clean, well-tested codebase and plenty of well-scoped work. The honest map of what's deep vs. early lives in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-## TL;DR
+## Build and test in a few minutes
 
-1. Read [`DEVELOPMENT.md`](DEVELOPMENT.md) — it explains the track/worktree workflow and the local gate.
-2. Pick the next `[ ]` checkpoint for a track in [`docs/plan/CHECKPOINTS.md`](docs/plan/CHECKPOINTS.md).
-3. Implement to its **acceptance gate** (add the gate as a test if needed).
-4. Make sure `just check` is green (fmt + clippy `-D warnings` + tests + docs).
-5. Open a PR; flip the checkpoint to `[x]` and note any contract change in [`docs/plan/README.md`](docs/plan/README.md).
+You need a stable Rust toolchain (see [`rust-toolchain.toml`](rust-toolchain.toml); the supported minimum is `rust-version` in `Cargo.toml`).
+
+```sh
+git clone https://github.com/ohmforge/ohmforge && cd ohmforge
+
+cargo run -p ohmforge --bin of -- demo    # see it work: RC low-pass → transient → braille scope
+cargo test --workspace                     # run the test suite
+```
+
+If you have [`just`](https://github.com/casey/just), the one command CI runs is:
+
+```sh
+just check                                 # fmt + clippy -D warnings + tests + docs
+```
+
+Without `just`, the equivalent is `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo doc --no-deps`.
+
+## How to contribute
+
+1. For anything non-trivial, **open an issue first** (or comment on an existing one) so we can agree on the approach — it saves everyone a round of rework.
+2. Branch, implement, and **add a test** for what you change. A new user-visible feature should ship with an example and a `help` entry.
+3. Make sure `just check` (or the cargo equivalents above) is green locally.
+4. Open a PR with a clear description; sign off your commits (see [DCO](#developer-certificate-of-origin-dco) below).
+
+Good first areas are tutorials, more examples and docs, offline-linter rules, and instrument/UI polish. Meatier work — device capacitances and Early effect (to make AC/transient on transistors trustworthy), an ngspice differential-test harness, AVR `MUL`/`LPM` so more avr-libc sketches run, and Cortex-M peripherals — is where the project most wants help. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the fuller picture.
 
 ## Ground rules
 
-- **Green means green.** Every PR keeps `cargo test --workspace` passing and adds an acceptance test for what it claims.
-- **Respect the contracts.** Cross-track surfaces (`Circuit` API, `Signal`, `Analysis`, `McuCore`, `Command` AST, project schema) change only via their own checkpoint, with the plan updated and affected tracks pinged.
-- **Keep the core pure.** No I/O, clock, or unseeded randomness in `ohmforge-core`/`ohmforge-sim`.
-- **Docs land with features.** A user-visible feature ships with an example project and a `help` entry.
+- **Green means green.** Every PR keeps `cargo test --workspace` passing and adds a test for what it claims.
+- **Keep the core deterministic and pure.** No I/O, clock, or unseeded randomness in `ohmforge-core` / `ohmforge-sim` — bit-for-bit reproducibility is a core promise. These crates must also stay dependency-free and `wasm32`-clean.
+- **Be honest about scope.** Advertise a capability when it's real, not when it's planned; if something is partial or experimental, say so in the docs and the code.
+- **Docs land with features.** A user-visible feature ships with an example and a `help` entry.
 
 ## Licensing
 

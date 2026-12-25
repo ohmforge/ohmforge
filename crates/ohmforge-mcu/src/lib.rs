@@ -1,16 +1,39 @@
 //! # ohmforge-mcu
 //!
-//! Instruction-accurate microcontroller cores, their peripherals, and the
-//! **co-simulation bridge** that maps MCU pins onto circuit nodes so real
-//! firmware runs against a simulated circuit. See `docs/ARCHITECTURE.md` §
+//! **AVR (ATmega328P) firmware co-simulation**, plus experimental/partial ARM
+//! Cortex-M and Xtensa cores — microcontroller cores, their peripherals, and the
+//! **co-simulation bridge** that maps MCU pins onto circuit nodes so firmware
+//! runs against a simulated circuit. See `docs/ARCHITECTURE.md` §
 //! "Board & MCU emulation."
 //!
+//! The AVR core is the mature one: a working ATmega328P with GPIO, timers/PWM,
+//! ADC, USART and TWI peripherals, and the co-sim bridge that drives a circuit
+//! from pin state. That — the AVR core, its peripherals, and the bridge — is what
+//! this crate does well.
+//!
 //! Cores (see `docs/ROADMAP.md` for what is next):
-//! - `avr`     — ATmega328P (Arduino Uno/Nano), ATmega2560, ATtiny
-//! - `cortexm` — RP2040 (Raspberry Pi Pico) and STM32-class (Cortex-M0+/M3/M4)
-//! - `xtensa`  — ESP32 (Xtensa LX6)
+//! - `avr`     — ATmega328P (Arduino Uno/Nano), ATmega2560, ATtiny. The most
+//!   complete core. It executes a hand-assembled or Intel-HEX program; it does
+//!   **not** yet implement `MUL` or `LPM`/`SPM`, so a stock Arduino sketch that
+//!   needs them (most do, via avr-libc) will not run — it halts on the first such
+//!   opcode (see below). There is **no ELF loader**.
+//! - `cortexm` — RP2040 (Raspberry Pi Pico) and STM32-class (Cortex-M0+/M3/M4):
+//!   an **early instruction subset** with sparse peripherals. It cannot hold a
+//!   real Pico or STM32 firmware image.
+//! - `xtensa`  — ESP32 (Xtensa LX6): an **early, partial** core (a small
+//!   instruction subset); it cannot execute a real ESP32 binary.
 //!
 //! A RISC-V core (RV32I for ESP32-C-class) is not yet implemented.
+//!
+//! # Unsupported opcodes halt visibly
+//!
+//! An opcode outside a core's implemented subset decodes to `Instr::Unknown` and,
+//! when executed, **halts the core and records the offending opcode** rather than
+//! silently doing nothing. A host or co-sim loop reads this via the core's
+//! `halted()` / `fault_opcode()` methods (consistent across the AVR and Cortex-M
+//! cores). This is deliberate: a silent no-op would let firmware the core cannot
+//! fully run produce wrong results with no error — the worst failure mode for a
+//! tool whose value is trust.
 //!
 //! The cores are **pure computation** — no wall-clock, no randomness, no I/O —
 //! so a run is deterministic and the crate builds for `wasm32-unknown-unknown`.

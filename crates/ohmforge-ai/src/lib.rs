@@ -1,19 +1,22 @@
 //! # ohmforge-ai
 //!
-//! The AI copilot. The model works through **tools** that map onto the same
+//! The AI assistant. It is **offline-first**: with no key, no network, and no
+//! model it runs a deterministic design-rule linter, value calculators, and a
+//! local parts index (see [`offline`]). With a model it adds **grounded Q&A
+//! over a real DC solve** (early) through **tools** that map onto the same
 //! circuit API the shell uses (add parts, wire, set params, run analyses, read
-//! signals) and **verifies its own proposals by re-running the simulator**
-//! before presenting them. Nothing is applied without user approval. Offline
-//! mode falls back to deterministic heuristics + a local parts index.
+//! signals). A clone-and-measure **verify primitive** lets a proposal be
+//! re-simulated before it is shown, and nothing is applied to the live circuit
+//! without user approval.
 //!
-//! See docs/AI.md for the full design (tools, verification loop, guardrails),
+//! See docs/AI.md for the full design (tools, verify primitive, guardrails),
 //! and `docs/guide/ai-copilot.md` for a usage guide with worked, stub-model
 //! walkthroughs of each mode (Ask, Design, Debug, Firmware).
 //!
 //! ## The Claude client
 //!
 //! The model is reached through a synchronous [`Transport`] trait, never a
-//! hard-wired HTTP client, so the whole copilot loop is unit-testable with **no
+//! hard-wired HTTP client, so the whole tool-use loop is unit-testable with **no
 //! network**, and the default build pulls in no TLS stack and is `wasm32`-clean:
 //!
 //! * [`message`] — Messages-API-shaped types: [`ModelRequest`], [`Message`],
@@ -44,10 +47,11 @@
 //! With a stubbed model but a real sim, [`ask`] answers a question grounded in
 //! a real operating-point read.
 //!
-//! ## The verification loop — the trust mechanism
+//! ## The verify primitive — the trust mechanism
 //!
-//! Design/debug answers must be *simulated* before they are shown, and the live
-//! circuit must never change without approval (docs/AI.md § The verification
+//! The building block for trustworthy design/debug (early, not yet wired into
+//! end-user commands): a proposal is *simulated* before it is shown, and the
+//! live circuit never changes without approval (docs/AI.md § The verification
 //! loop / Guardrails):
 //!
 //! * [`verify`](fn@crate::verify) clones the base shell, scratch-applies a [`ProposedPatch`],
@@ -63,8 +67,8 @@
 //!
 //! ## Offline mode — no API key needed
 //!
-//! When there is no key, no network, and no model, the copilot still earns its
-//! keep through deterministic heuristics:
+//! When there is no key, no network, and no model, the assistant still earns
+//! its keep through deterministic tools:
 //!
 //! * [`offline`] — design-rule [`check`](offline::check)s over a
 //!   [`Circuit`](ohmforge_core::graph::Circuit) (floating node, no path to ground, an
@@ -79,7 +83,7 @@
 //! The teaching surface, graded **deterministically** by the real simulator:
 //!
 //! * [`tutor`] — a [`Challenge`] pairs a brief with a [`Spec`]; [`Challenge::grade`]
-//!   runs the learner's circuit through [`grade`] (the M2 measurement path) and
+//!   runs the learner's circuit through [`grade`] (the same measurement path) and
 //!   returns a [`Verdict`] that is PASS against a correct circuit and FAIL,
 //!   **naming the miss**, against a wrong one. A [`Lesson`] is ordered [`Step`]s
 //!   walked by a [`LessonRunner`] that advances as the circuit meets each step's
@@ -89,7 +93,7 @@
 //!
 //! ## AI auto-tune — a closed loop around verify
 //!
-//! The copilot can now *search* for a component value, not just check one:
+//! The assistant can *search* for a component value, not just check one:
 //!
 //! * [`tune`] — [`auto_tune`] takes an [`AutoTune`] (the part to adjust, the
 //!   measured goal, and a value range) and drives a deterministic, gradient-free

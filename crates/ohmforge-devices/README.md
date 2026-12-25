@@ -37,7 +37,7 @@ assert_eq!(uno.mcu, "atmega328p");
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

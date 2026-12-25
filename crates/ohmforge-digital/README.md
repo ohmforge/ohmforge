@@ -46,7 +46,7 @@ assert_eq!(sim.value(y), Logic::High);
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

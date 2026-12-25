@@ -57,13 +57,13 @@ Everything below `ohmforge-instruments` is **pure compute, I/O-free, and WASM-ta
 | `ohmforge-core` | The shared data model: the circuit graph (nodes/branches/nets), physical **units & quantities** (typed volts/amps/ohms/farads…), simulation time, the event queue, engineering-notation value parsing (`4k7`, `1u`, `2n2`). No solver, no I/O. |
 | `ohmforge-sim` | Analog / mixed-signal engine: **Modified Nodal Analysis**, dense + **KLU-class sparse** linear solve, Newton–Raphson for nonlinear devices, Backward-Euler transient (adaptive + fixed step), plus **DC op-point, DC sweep, AC small-signal, noise, Monte-Carlo, parametric sweep, transfer-function/pole-zero, and 2-port S-parameters**; transformers (mutual inductance), transmission lines, and switch-mode power. |
 | `ohmforge-digital` | Event-driven digital logic (gates, flip-flops, counters, memories, buses) with propagation delays and multi-valued logic (`0/1/X/Z`). Optional **HDL-lite** for defining custom logic blocks. |
-| `ohmforge-mcu` | Instruction-accurate microcontroller cores and their peripherals; the **co-simulation bridge** that maps MCU pins onto sim nodes. Internal modules: `avr` (ATmega328P/2560), `cortexm` (RP2040 + STM32-class), `xtensa` (ESP32 LX6) — one crate so the cores share the peripheral/bus and co-sim scaffolding; split into sub-crates only if compile time demands it. |
+| `ohmforge-mcu` | Microcontroller cores and their peripherals; the **co-simulation bridge** that maps MCU pins onto sim nodes. The **AVR** core (`avr`, ATmega328P/2560) is the real, usable one — a solid instruction subset (no multiply/`LPM`/`SPM` yet, so stock Arduino sketches don't run); `cortexm` (RP2040 + STM32-class) and `xtensa` (ESP32 LX6) are **experimental/partial** cores that run hand-assembled programs, not stock firmware. One crate so the cores share the peripheral/bus and co-sim scaffolding; split into sub-crates only if compile time demands it. |
 | `ohmforge-devices` | Concrete device models (R, L, C, sources, diode, BJT, MOSFET, op-amp, common ICs) and **board definitions** (Arduino Uno/Nano/Mega, RPi Pico, ESP32-class, custom boards) + a searchable **parts library**. |
 | `ohmforge-instruments` | Virtual instruments layered over the engines: oscilloscope, multimeter, function generator, logic analyzer, bench power supply, spectrum/Bode view, **Smith chart** and **eye diagram**, plus a dataflow patcher. LabVIEW-style **virtual front panels**. |
 | `ohmforge-fmt` | File formats & interop: native project format, **SPICE netlist** import/export, **KiCad** netlist read, Fritzing/CSV BOM export, waveform export (CSV/VCD). |
 | `ohmforge-tui` | The terminal UI (`ratatui` + `crossterm`): schematic renderer, high-res **braille** waveform plots, dockable panels, mouse placement, themes, help overlay. |
 | `ohmforge-shell` | `eesh`: the command language, parser, tab-completion, history, and an embedded scripting engine for automation. |
-| `ohmforge-ai` | The AI copilot: LLM client, **tool/function definitions** that let the model manipulate the circuit and read results, prompt templates, RAG over the parts/datasheet index, and offline heuristics. |
+| `ohmforge-ai` | The AI assistant: LLM client, **tool/function definitions** that let the model manipulate the circuit and read results, prompt templates, a local parts/datasheet index for grounding, and offline heuristics (the design-rule linter + value calculators). |
 | `of` | The binary: wires crates together, owns session/project state, config, and the event loop. |
 
 ### Why a workspace
@@ -114,13 +114,19 @@ Analog MNA is expensive for pure logic. `ohmforge-digital` is an **event-driven*
 
 ## Board & MCU emulation (`ohmforge-mcu`)
 
-The "run real firmware against a simulated circuit" capability — the thing that makes this genuinely useful to Arduino/Pi tinkerers.
+Running firmware against a simulated circuit — the AVR-first capability that makes
+ohmforge genuinely useful to Arduino-class tinkerers. (On AVR today this means
+hand-assembled or purpose-built programs within the implemented instruction
+subset, not arbitrary stock sketches — see the cores below.)
 
 ### Cores
 
-- **AVR** (`avr` module): instruction-accurate ATmega328P (Uno/Nano) and ATmega2560 (Mega) — decoder, register file, SRAM/flash, interrupt controller.
-- **Cortex-M** (`cortexm` module): the **RP2040 (Raspberry Pi Pico)**, a **Cortex-M0+ (ARMv6-M, Thumb)** core, plus an **STM32-class** part (**Cortex-M3/M4, Thumb-2** — MOVW/MOVT, UBFX/BFI, IT blocks, `.W` forms) on a disjoint GPIO pin block.
-- **Xtensa** (`xtensa` module): an **ESP32 (Xtensa LX6)** core over the flat CALL0 ABI subset (the windowed register machinery decodes to `Unknown`, documented). GPIO (`W1TS`/`W1TC`) crosses the same `PinIo` bridge.
+The maturity varies sharply, and the docs say so. AVR is the real co-sim target;
+the others are experimental scaffolding.
+
+- **AVR** (`avr` module) — **the usable core**: ATmega328P (Uno/Nano) and ATmega2560 (Mega) over a solid instruction subset — decoder, register file, SRAM/flash, interrupt controller. The multiply family and `LPM`/`SPM` are not yet modelled, so stock avr-libc/Arduino sketches don't run yet; it executes hand-assembled and purpose-built programs today.
+- **Cortex-M** (`cortexm` module) — **experimental**: the **RP2040 (Raspberry Pi Pico)**, a **Cortex-M0+ (ARMv6-M, Thumb)** core, plus an **STM32-class** part (**Cortex-M3/M4, Thumb-2** — MOVW/MOVT, UBFX/BFI, IT blocks, `.W` forms) on a disjoint GPIO pin block. The decode is broad but the cores are peripheral-starved (no real RP2040 XIP/boot2 memory map), so they run hand-assembled test programs, not a real Pico/STM32 image.
+- **Xtensa** (`xtensa` module) — **early/partial**: an **ESP32 (Xtensa LX6)** core over only the flat **CALL0** ABI subset (the windowed register machinery, which the stock ESP-IDF toolchain actually emits, decodes to `Unknown`). It cannot execute a real ESP32 binary; GPIO (`W1TS`/`W1TC`) crosses the same `PinIo` bridge.
 
 ### Peripherals
 
@@ -145,8 +151,8 @@ GPIO pins become nodes in the mixed-signal graph; a `digitalWrite(HIGH)` becomes
 
 ### Firmware loading
 
-- Accept prebuilt `.hex`/`.elf`.
-- Optional **compile step**: shell out to a detected toolchain (`avr-gcc`/`arduino-cli`, `arm-none-eabi-gcc`) to build a sketch → firmware. Toolchains stay external (keeps the binary small); ohmforge orchestrates.
+- Accept prebuilt **Intel HEX** and raw binary. **ELF is recognised but not yet supported** (`FirmwareError::UnsupportedFormat`) — an ELF loader is a planned contribution, not a shipped feature.
+- Optional **compile step**: shell out to a detected toolchain (`avr-gcc`/`arduino-cli`, `arm-none-eabi-gcc`) to build a sketch → firmware. Toolchains stay external (keeps the binary small); ohmforge orchestrates. Note the AVR instruction-subset limit above still applies to whatever a toolchain produces.
 
 ### Raspberry Pi (full SBC) note
 
@@ -204,7 +210,7 @@ These are the project-wide conventions that fell out of the scaffold-hardening r
 | **Config** | Layered: built-in defaults → config file (`~/.config/ohmforge/config.toml`) → env (`EE_*`) → CLI flags. Parsed with **`serde`** + a small loader in `of`. **API keys never live in config committed to disk** — read from env/keyring at runtime (see [`AI.md`](AI.md)). | Predictable precedence; secrets stay out of the repo and project files. |
 | **Serialization** | **`serde`** everywhere; the native project format is **versioned** (a `schema_version` field) and human-readable/diff-friendly (`ohmforge-fmt` owns it). | One derive path for project I/O, config, and AI tool payloads; forward-compat via the version tag. |
 | **Determinism** | The compute core contains **no wall-clock and no ambient `rand`**. Monte-Carlo and any stochastic step take an explicit **seed**; time comes from the simulation clock, never the OS. | Golden-file tests reproduce bit-for-bit; the AI can re-run and verify. |
-| **AI transport (WASM-safe)** | `ohmforge-ai` talks to the model through a **`Transport` trait** (`async fn send(...)`), not a hard-wired HTTP client. Native builds use a `reqwest` impl; `wasm32` uses a `fetch` impl; tests use a **mock** transport with canned responses. | Lets the copilot logic be unit-tested with no network and compile for the browser without dragging a native TLS stack into WASM. |
+| **AI transport (WASM-safe)** | `ohmforge-ai` talks to the model through a **`Transport` trait** (`fn send(...)`), not a hard-wired HTTP client. Native builds use a blocking `reqwest` impl (behind the `http` feature); the `wasm32` `fetch` impl is a documented TODO stub, not yet implemented; tests use a **mock** transport with canned responses. | Lets the assistant logic be unit-tested with no network and compile for the browser without dragging a native TLS stack into WASM. |
 | **Shell / AI → engine access** | Neither the shell nor the AI calls the solver directly. Both **mutate the `ohmforge-core` graph** and **submit an `Analysis` request** (the `ohmforge-sim` enum); the `of` dispatcher runs it and returns `Signal`s. The AI emits the **`Command` AST** the shell parses — "ask for it" lowers to the exact same path as "type it". | Single source of truth; the AI can't do anything a user couldn't, and every action is inspectable/replayable. |
 
 ## Data flow at runtime

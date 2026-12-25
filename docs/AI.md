@@ -1,16 +1,27 @@
-# The AI copilot (`ohmforge-ai`)
+# The AI assistant (`ohmforge-ai`)
 
-The copilot's job is to make EE *approachable* without being a black box. Its guiding rule: **the AI works through the same API you do, and verifies its own claims by running the simulator.** No hand-waving — proposals are simulated before they're presented, and you always see and approve changes.
+The assistant's job is to make EE *approachable* without being a black box. Its
+guiding rule: **the AI works through the same API you do, and verifies its claims
+by running the simulator.** No hand-waving — numbers come from a real solve, and
+you always see and approve any change.
+
+Be clear about what is shipped vs. early. The **offline** surface (a design-rule
+linter + value calculators + a parts index) is solid and always reachable with no
+key. The **live** `of ask` path is early grounded Q&A over a real DC solve. The
+**Design / Debug / Firmware** modes below are **real library primitives** — the
+verify loop is genuine and tested — but they are **not yet wired into first-class
+`of` commands**; think of this document as describing the mechanism and the
+direction, with the maturity of each piece called out.
 
 ## Capabilities
 
-| Mode | Prompt shape | Output |
-|---|---|---|
-| **Ask** | "why is Q1 saturated?" | Explanation grounded in the *current* sim results (real node voltages/currents, not guesses). |
-| **Design** | "5V→3.3V, 500 mA, low ripple" | A netlist patch (parts + wiring + values) you can inspect, simulate, and apply/reject. |
-| **Debug** | "the LED won't light" | Reads sim output, localizes the fault, proposes a fix, re-simulates to confirm. |
-| **Firmware** | "fade the LED with PWM on the Uno" | An Arduino sketch emitted as a validated **Intel HEX** image, staged for the co-sim bridge (`ohmforge-mcu`'s `load_firmware`); flashing it into a live emulator is a thin follow-up. |
-| **Explain / tutor** | "teach me how this filter works" | Step-through lesson over the live circuit, with suggested experiments. |
+| Mode | Maturity | Prompt shape | Output |
+|---|---|---|---|
+| **Offline linter / calculators** | **shipped, no key** | `of review` / `of drc`; "what series R for a 20 mA LED?" | Deterministic design-rule review/DRC, value calculators, and canned explanations over the local parts index. Always available offline. |
+| **Ask** | **live, early** | "why is Q1 saturated?" | Explanation grounded in a real operating-point solve (real node voltages, not guesses). Measurement surface is still narrow. |
+| **Design** | **library primitive** (not yet an `of` command) | "5V→3.3V, 500 mA, low ripple" | A netlist patch (parts + wiring + values) scratch-applied to a clone, re-simulated, and checked against a spec before it's presented; you apply/reject. |
+| **Debug** | **library primitive** | "the LED won't light" | Reads sim output, localizes the single most-likely faulty part from a real re-solve, proposes a fix, re-simulates to confirm. |
+| **Firmware** | **library primitive** | "fade the LED with PWM on the Uno" | An Arduino-style sketch emitted as a validated **Intel HEX** image, staged for the co-sim bridge (`ohmforge-mcu`'s `load_firmware`); flashing it into a live emulator is a follow-up. |
 
 ## How it works — tool-using and verified
 
@@ -26,7 +37,9 @@ propose_patch(...)  →  staged, needs   read_regs(board) / read_pins(board)
                        user approval
 ```
 
-**The verification loop** (what keeps it honest):
+**The verification loop** (what keeps it honest) — a real, tested primitive today,
+and the mechanism the Design/Debug modes are built from, even though those modes
+aren't yet surfaced as `of` subcommands:
 
 ```
 1. model proposes a change via propose_patch(...)     # staged, not yet applied
@@ -38,7 +51,12 @@ propose_patch(...)  →  staged, needs   read_regs(board) / read_pins(board)
 6. user runs `apply` or `reject`
 ```
 
-So a "design a 3.3V regulator" answer arrives with a Bode/transient plot and measured output voltage/ripple from an *actual simulation of the proposed circuit* — not a plausible-looking schematic that may or may not work.
+So a "design a 3.3V divider/dropper" answer arrives with measured output voltage
+and current from an *actual DC solve of the proposed circuit* — not a
+plausible-looking schematic that may or may not work. (The spec quantities the
+loop measures today are DC node voltages and branch currents; widening that
+measurement surface — toward AC/transient figures of merit — is a tracked
+contribution area in [`ROADMAP.md`](ROADMAP.md).)
 
 ## Guardrails
 
@@ -61,8 +79,14 @@ So a "design a 3.3V regulator" answer arrives with a Bode/transient plot and mea
 
 ## Offline mode
 
-When no API key is present, a reduced copilot still helps via **deterministic heuristics + the local index**: value calculators (Ohm/divider/RC corner/current-limit resistor), rule-based debug checks (floating nodes, no ground reference, source shorted, LED with no series resistor), and canned explanations for indexed parts/circuits. It degrades gracefully rather than disappearing.
+This is the most solid part of the AI surface, and it needs no key and no network.
+Offline, the assistant is a **design-rule linter + calculators + parts index**
+running on **deterministic heuristics + the local index**: value calculators
+(Ohm/divider/RC corner/current-limit resistor), rule-based design-rule checks
+(floating nodes, no ground reference, source shorted, LED with no series
+resistor), and canned explanations for indexed parts/circuits. It degrades
+gracefully rather than disappearing.
 
 ## Why this design
 
-Tinkerers get burned by confident-but-wrong AI. Binding the copilot to a **deterministic simulator it must consult and re-run** turns "sounds right" into "measured right," and keeps the human in the loop for every change. That's the whole point: friendly *and* trustworthy.
+Tinkerers get burned by confident-but-wrong AI. Binding the assistant to a **deterministic simulator it must consult and re-run** turns "sounds right" into "measured right," and keeps the human in the loop for every change. That's the whole point: friendly *and* trustworthy. The parts that are shipped (offline linting + calculators, grounded Ask) already live by this rule; the verify loop extends it to proposed changes as that surface gets wired into first-class commands.

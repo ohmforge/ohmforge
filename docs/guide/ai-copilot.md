@@ -1,31 +1,38 @@
-# The AI copilot (`ohmforge-ai`)
+# The AI assistant (`ohmforge-ai`)
 
-The copilot's one rule (see [`docs/AI.md`](../AI.md)): **the AI works through the
-same API you do, and verifies its own claims by running the simulator.** It does
+The assistant's one rule (see [`docs/AI.md`](../AI.md)): **the AI works through the
+same API you do, and verifies its claims by running the simulator.** It does
 not emit prose a human must trust and transcribe — it *acts* through tools that
 drive the same `eesh` shell and `ohmforge-sim` engine you drive, reads the real
 results back, and iterates. Nothing it proposes touches your circuit until you
 approve it.
 
-This guide covers the four modes, the `Transport` seam that keeps the whole loop
-network-free and testable, and how secrets are handled. The worked examples use
-the real public API with a **stub model** (`MockTransport`) so they run with no
-network and no key — exactly how the crate's own tests exercise the loop.
+Maturity matters here, so this guide is explicit about it. The **offline**
+surface (`of review`/`of drc` — a design-rule linter + calculators + parts index)
+is shipped and always reachable. Live **Ask** (`of ask`) is early grounded Q&A
+over a real DC solve. The **Design / Debug / Firmware** modes shown below are
+**real, tested library primitives** exercised through the crate's public API —
+they are not yet surfaced as first-class `of` subcommands, so the worked examples
+call them as library functions (with a **stub model**, `MockTransport`) exactly
+how the crate's own tests do: no network, no key. Wiring them into `of design`/
+`of debug` and widening the measurement surface are tracked in
+[`../ROADMAP.md`](../ROADMAP.md).
 
 ## From the command line (`of`)
 
-The copilot is reachable from the binary:
+Two assistant surfaces are reachable from the binary today (Design/Debug/Firmware
+are library primitives, not yet `of` subcommands):
 
 | Command | Needs a key? | What it does |
 |---|---|---|
 | `of review [file.eesh]` / `of drc …` | **No** | Builds the circuit from an `.eesh` script (a path, else stdin) and prints the grounded, offline design-rule review (DRC + sanity checks). |
-| `of ask <question>` | Yes | The live copilot — drives a real shell+engine through the tool loop and answers. Build with `--features http` and set `ANTHROPIC_API_KEY`. |
+| `of ask <question>` | Yes | Live Ask — drives a real shell+engine through the tool loop and answers, grounded in a real DC solve. Build with `--features http` and set `ANTHROPIC_API_KEY`. |
 
 ```sh
 # Offline, no key — the AI surface you can always reach:
 printf 'add V1 in gnd 5\nadd R1 in out 1k\nadd D1 out gnd\n' | of review
 
-# Live copilot (opt-in network transport):
+# Live Ask (opt-in network transport):
 cargo run -p ohmforge --bin of --features http -- ask "design a 5 V to 3.3 V divider and check it"
 ```
 

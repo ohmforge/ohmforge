@@ -1,4 +1,4 @@
-# ohmforge-sim — SPICE-class analog / mixed-signal engine
+# ohmforge-sim — MNA / Newton-Raphson analog engine
 
 The simulation heart of [ohmforge](https://github.com/ohmforge/ohmforge). It
 assembles a Modified Nodal Analysis system from an `ohmforge_core::Circuit`,
@@ -8,13 +8,24 @@ clock, no filesystem, and no unseeded randomness, so every run reproduces
 bit-for-bit on a given build (across runs and thread counts); across platforms,
 linear results match bit-for-bit and transcendental ones to a tight tolerance.
 
-Capabilities include DC operating point, time-domain transient, small-signal AC
-(Bode), DC and parametric sweeps, noise and seeded Monte-Carlo tolerance
-analysis, with a Newton-Raphson solver (gmin/source stepping convergence aids)
-for nonlinear devices — diodes, BJTs, MOSFETs, controlled sources — plus
-transformers (coupled inductors), transmission lines, and a pole-zero / transfer
-function path. An optional `parallel` feature (native only, no extra deps) runs
-independent analyses across OS threads.
+It is a genuine SPICE-architecture engine: a Modified Nodal Analysis formulation
+with a Newton-Raphson solver (gmin and source-stepping convergence aids) feeding
+a reusable fill-reducing sparse LU. Analyses include DC operating point,
+time-domain transient, small-signal AC (Bode), DC and parametric sweeps, noise
+and seeded Monte-Carlo tolerance analysis, transformers (coupled inductors),
+transmission lines, and a pole-zero / transfer-function path. An optional
+`parallel` feature (native only, no extra deps) runs independent analyses across
+OS threads.
+
+The device models are **textbook**: level-1 MOSFET, Ebers-Moll BJT, Shockley
+diode, and controlled sources — all **capacitance-free** (no junction/Miller
+capacitance, no Early effect). That makes the engine excellent for linear
+networks, DC bias, and teaching, and its results on linear networks are sound.
+But **AC, transient, and noise results on transistors are not yet trustworthy**
+for real analog design; growing device-model depth (junction/diffusion
+capacitances, Early effect, device noise) is a priority contribution area. The
+models are also self-certified — not yet differentially validated against
+ngspice — so treat fidelity numbers as unverified.
 
 ## Usage
 
@@ -48,7 +59,7 @@ Other analyses are just other `Analysis` variants, e.g.
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

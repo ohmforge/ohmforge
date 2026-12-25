@@ -1,14 +1,16 @@
-# ohmforge-ai — the copilot
+# ohmforge-ai — the AI assistant
 
-The AI copilot for [ohmforge](https://github.com/ohmforge/ohmforge). The model
-works through **tools** that map onto the same circuit API the shell uses (add
-parts, wire, set params, run analyses, read signals) and **verifies its own
-proposals by re-running the simulator** before presenting them. Nothing is
-applied to the live circuit without user approval.
+The AI assistant for [ohmforge](https://github.com/ohmforge/ohmforge). It is
+**offline-first**: a deterministic design-rule linter, value calculators, a
+parts index, and an interactive tutor need no key or network. With a model it
+adds **grounded Q&A over a real DC solve** (early), working through **tools**
+that map onto the same circuit API the shell uses (add parts, wire, set params,
+run analyses, read signals). A clone-and-measure **verify primitive**
+re-simulates a proposal before it is shown, and nothing is applied to the live
+circuit without user approval.
 
-It is **offline-first and needs no API key**: deterministic design-rule checks
-(DRC), electronics calculators, a local parts index, and an interactive tutor
-all run with no network. A live model is reached only through a synchronous
+The offline surface needs no API key; a live model is reached only through a
+synchronous
 `Transport` trait — a `MockTransport` for tests, and an opt-in `HttpTransport`
 (behind the `http` feature) for a live round-trip on native. The crate compiles
 for the browser with no TLS stack in the default build.
@@ -40,7 +42,7 @@ key through the environment (`api_key_from_env`); it is never committed.
 
 ---
 
-Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — the AI-native
-circuit & firmware workbench.
+Part of [**ohmforge**](https://github.com/ohmforge/ohmforge) — a deterministic,
+offline circuit & firmware workbench in Rust.
 
 License: **Apache-2.0**.

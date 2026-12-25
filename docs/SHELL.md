@@ -57,8 +57,8 @@ help
   (`Circuit::couple`, `Circuit::add_line`) placed through the engine API and the
   project/SPICE formats, not through an `eesh` verb yet.
 - The `of` binary also has non-REPL showcases: `of demo` (RC scope), `of bode`,
-  `of amp`, `of cosim`, `of view`, and `of tui` (interactive panels); and the
-  copilot (`of review`/`of drc` offline, `of ask` live).
+  `of amp`, `of cosim`, `of view`, and `of tui` (interactive panels); and the AI
+  assistant (`of review`/`of drc` offline, `of ask` live).
 
 Everything from here down is the broader design the shell is growing toward; the
 `add`/`wire`/`set`/`run`/session grammar above is what is wired today, and the

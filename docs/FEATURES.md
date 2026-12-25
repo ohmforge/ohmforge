@@ -1,18 +1,30 @@
 # Feature catalog
 
-What `ohmforge` does today, at **v0.8.1** — milestones **M0–M9 complete
-(106/106 checkpoints)**. Every capability below is backed by code and tests
-unless it is explicitly flagged *not yet wired*. For the authoritative execution
-ledger (each item with its verifiable gate) see
-[`plan/CHECKPOINTS.md`](plan/CHECKPOINTS.md); for the phased history see
+What `ohmforge` does today, at **v0.9.1**. Every capability below is backed by
+code and tests unless it is explicitly flagged *not yet wired*. For an honest
+read on what is deep (the analog solver) vs. what is early or experimental (MCU
+beyond AVR, the live AI loop, some interop), and where contributors can help, see
 [`ROADMAP.md`](ROADMAP.md).
 
-A handful of items are honestly marked **⚠ not yet wired** — they are designed
-for but not implemented, so you can tell the shipped surface from the plan.
+This catalog is deliberately specific about the edges. A handful of items are
+marked **⚠ not yet wired** (designed for but not implemented), and the device
+models, the non-AVR MCU cores, and the live AI loop carry explicit notes on how
+far they actually go — so you can always tell the shipped surface from the plan.
 
 ---
 
 ## 1. Circuit simulation
+
+The engine is a genuine **MNA + Newton–Raphson SPICE-architecture** solver — the
+hard, valuable core, and it is done well. The device models on top of it are
+**textbook-level** (level-1 MOSFET with body tied to source, Ebers–Moll BJT, no
+device capacitances, no Early effect, resistor-thermal noise only). That makes it
+**excellent for linear networks, DC operating-point/bias, DC sweeps, and
+teaching** — but **AC, transient, and noise results off a *transistor* are not
+yet trustworthy** (no capacitances means no Miller effect, no fT, infinite
+bandwidth). Nothing here has been differentially validated against ngspice yet;
+treat model-fidelity numbers as self-consistent, not externally verified. Richer
+device models are the top contributor opportunity — see [`ROADMAP.md`](ROADMAP.md).
 
 - Passives & sources: resistor, capacitor, inductor, DC/sine/pulse sources,
   independent current sources, ground.
@@ -59,17 +71,36 @@ for but not implemented, so you can tell the shipped surface from the plan.
 
 ## 3. Microcontrollers & boards
 
-- **Arduino Uno / Nano / Mega** (ATmega328P/2560, AVR), instruction-accurate,
-  with GPIO / Timer0+Timer1 / Fast-PWM / 10-bit ADC / USART.
-- **Raspberry Pi Pico** (RP2040, Cortex-M0+ / ARMv6-M) with SIO GPIO.
-- **STM32-class** Cortex-M3/M4 (Thumb-2) core and board.
-- **ESP32** (Xtensa LX6, CALL0 subset) core and board.
+The real, usable target here is **AVR**. The ARM Cortex-M and Xtensa cores are
+**experimental and partial** — they run hand-assembled test programs, not stock
+compiled firmware. There is **no ELF loader**, so every firmware image is raw
+binary or Intel HEX.
+
+- **AVR — Arduino Uno / Nano / Mega** (ATmega328P/2560): the common instruction
+  subset — the register/immediate ALU ops, loads/stores, bit ops, branches and
+  calls — with GPIO / Timer0+Timer1 / Fast-PWM / 10-bit ADC / USART-TX. This is
+  the genuine co-sim nucleus. **Caveat:** the multiply family and `LPM`/`SPM` are
+  not yet implemented, so a *stock avr-libc / Arduino sketch does not run yet* —
+  the worked examples are hand-assembled or purpose-built. Adding MUL + LPM is a
+  well-scoped contribution that would turn "AVR co-sim" fully true (see
+  [`ROADMAP.md`](ROADMAP.md)).
+- **Raspberry Pi Pico** (RP2040, Cortex-M0+ / ARMv6-M) with SIO GPIO —
+  **experimental**: a broad ARMv6-M decode, but peripheral-starved (no real
+  XIP/boot2 memory map, limited peripherals), so it cannot hold a real Pico
+  image.
+- **STM32-class** Cortex-M3/M4 (Thumb-2) core and board — **experimental**,
+  exercised by hand-assembled blink tests.
+- **ESP32** (Xtensa LX6) — **early/partial**: a small subset (~two dozen
+  instructions) on the flat **CALL0** ABI, not the windowed default the ESP-IDF
+  toolchain emits, so it **cannot execute a real ESP32 binary**. Present as a
+  foundation to build on, not a usable ESP32 emulator.
 - **Co-simulation**: firmware drives the simulated circuit and reads simulated
-  node voltages through the ADC/input pins — run your real firmware before you
-  solder. Closed-loop (ADC → firmware → GPIO) and external/pin-change interrupts
-  are modelled.
+  node voltages through the ADC/input pins. Closed-loop (ADC → firmware → GPIO)
+  and external/pin-change interrupts are modelled. Solid on AVR today.
 - Firmware loading: prebuilt **Intel HEX** and raw binary; compile a sketch via
-  a **detected external toolchain** (`avr-gcc`/`avr-objcopy` or `arduino-cli`).
+  a **detected external toolchain** (`avr-gcc`/`avr-objcopy` or `arduino-cli`) —
+  which still only produces something runnable within the AVR instruction subset
+  above.
 - ⚠ Not yet wired: **ELF** firmware loading (recognised, returns
   `UnsupportedFormat`); a firmware **debug view** (registers/memory/disassembly,
   breakpoints) in the TUI; drop-in display/sensor module blocks beyond the
@@ -77,8 +108,9 @@ for but not implemented, so you can tell the shipped surface from the plan.
 
 ### 3-bis. Sensor & actuator models
 
-Built over the primitives (no bespoke solver nodes), at least one wired through
-the MCU co-sim bridge:
+A model library in the `ohmforge-devices` crate (built over the circuit
+primitives, no bespoke solver nodes), exercised today through the MCU co-sim
+bridge rather than a dedicated CLI command:
 
 - NTC **thermistor** (β / Steinhart), **photoresistor** (LDR),
   **potentiometer** (linear wiper), **DC motor** (back-EMF + mechanical time
@@ -127,30 +159,44 @@ the MCU co-sim bridge:
   whole session.
 - Full command reference in [`SHELL.md`](SHELL.md).
 
-## 7. AI copilot
+## 7. AI assistant
 
-- **Ask**: natural-language Q&A grounded in a real operating-point read.
-- **Design**: generate a netlist patch, scratch-apply it to a clone,
-  re-simulate, and verify it against a spec before presenting it.
-- **Debug**: read sim results and localize the single most-likely faulty part.
-- **Firmware**: emit a validated Intel-HEX sketch image for the emulator.
-- **Verified & scoped**: the model acts only through the same `eesh`/engine API
-  you do; nothing touches your circuit until you `apply` (vs `reject`).
-- **Offline, no-key mode**: a deterministic design-rule review / DRC
-  (`of review` / `of drc`), value calculators, and a tutor — always reachable
-  with no API key and no network.
-- **Live transport** (opt-in): a native HTTP path to the Claude Messages API
-  behind `--features http` + `ANTHROPIC_API_KEY`, routable via
-  `EE_BASE_URL`/`ANTHROPIC_BASE_URL`.
-- ⚠ Not yet wired: the `wasm32` `fetch` transport (a documented TODO stub);
-  auto-flashing a generated sketch straight into a live emulator (the staged HEX
-  is what the co-sim bridge consumes — a thin follow-up).
+The honest shape: a solid **offline, no-key** surface that's always reachable,
+plus an **early** live path and a set of **real verify primitives** that aren't
+yet wired into first-class commands.
+
+- **Offline design-rule linter + calculators + parts index** (no key, no
+  network, always on): a deterministic design-rule review / DRC
+  (`of review` / `of drc`), value calculators (Ohm / divider / RC corner /
+  current-limit resistor), rule-based debug checks, and canned explanations over
+  the local parts index.
+- **Ask (live, early)**: grounded Q&A over a **real DC operating-point solve** —
+  the figures the model quotes are read back from an actual solve, not guessed.
+  Reachable via `of ask` behind `--features http` + `ANTHROPIC_API_KEY`
+  (routable via `EE_BASE_URL`/`ANTHROPIC_BASE_URL`). The live measurement surface
+  is still narrow (reads node voltages); widening it is a contribution area.
+- **The verify loop — a real primitive, not a finished shipped feature.** The
+  Design / Debug / Firmware modes exist as **library APIs**: Design stages a
+  netlist patch, scratch-applies it to a clone, re-simulates, and checks it
+  against a spec before presenting; Debug localizes the most-likely faulty part
+  from a real re-solve; Firmware emits a validated Intel-HEX image. These are
+  genuine and tested (via a mock transport), but they are **not yet wired into
+  `of design`/`of debug` commands** — doing so (and widening the measurement
+  surface) is a well-scoped contribution (see [`ROADMAP.md`](ROADMAP.md)).
+- **Scoped & staged.** The model acts only through the same `eesh`/engine API you
+  do; the verify loop borrows your circuit immutably and only ever drives a
+  clone, so nothing touches your circuit until you `apply` (vs `reject`).
+- ⚠ Not yet wired: the `wasm32` `fetch` transport (a documented TODO stub); the
+  Design/Debug library primitives surfaced as `of` subcommands; auto-flashing a
+  generated sketch straight into a live emulator (the staged HEX is what the
+  co-sim bridge consumes — a thin follow-up).
 - Full design in [`AI.md`](AI.md).
 
 ## 8. Learning & content
 
 - Built-in **example projects** and runnable scripts ([`../examples/`](../examples/README.md)).
-- The offline copilot's **tutor** and value calculators.
+- The offline assistant's **value calculators** and canned explanations over the
+  local parts index.
 - ⚠ Not yet wired: graded challenges with automatic grading, and contextual
   glossary/datasheet hover snippets.
 

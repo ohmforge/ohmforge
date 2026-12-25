@@ -1,7 +1,7 @@
 //! # ohmforge-web
 //!
-//! The WASM browser front end for `ohmforge` (`CP-WEB.1`): parse a netlist, run
-//! the (already wasm-clean) `ohmforge-sim` engine, and hand the result back to
+//! The WASM browser front end for `ohmforge`: parse a netlist, run the
+//! (already wasm-clean) `ohmforge-sim` engine, and hand the result back to
 //! JavaScript.
 //!
 //! ## Shape — pure core, thin wasm shell
