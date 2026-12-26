@@ -8,7 +8,9 @@
 //! # Coverage
 //!
 //! Implemented: `NOP`; the register ALU ops `ADD ADC SUB SBC AND OR EOR CP CPC
-//! CPSE MOV MOVW`; the immediate ops `SUBI SBCI ANDI ORI CPI LDI`; the word-
+//! CPSE MOV MOVW`; the multiply family `MUL MULS MULSU FMUL FMULS FMULSU`;
+//! program-memory load `LPM` (`Rd,Z`, `Rd,Z+`, and the implicit-`r0` form);
+//! the immediate ops `SUBI SBCI ANDI ORI CPI LDI`; the word-
 //! immediate ops `ADIW SBIW`; the unary ops
 //! `COM NEG INC DEC SWAP LSR ASR ROR`; data transfer `LDS STS LD/ST (X/Y/Z with
 //! post-increment / pre-decrement) LDD/STD (Y/Z + q) IN OUT PUSH POP`; bit ops
@@ -16,8 +18,8 @@
 //! IJMP ICALL JMP CALL RET RETI` plus the full `BRBS`/`BRBC` conditional-branch
 //! family.
 //!
-//! Not yet implemented (decode to [`Instr::Unknown`], a documented TODO): the
-//! multiply family (`MUL`/`MULS`/`FMUL`…), program-memory access (`LPM`/`SPM`),
+//! Not yet implemented (decode to [`Instr::Unknown`], a documented TODO):
+//! program-memory store (`SPM`), `ELPM` (not present on ATmega328P),
 //! `SLEEP`/`WDR`/`BREAK`, and `EIJMP`/`EICALL`.
 
 use super::isa::{Instr, Ptr, PtrMode};
@@ -67,6 +69,19 @@ fn decode_two_reg(w0: u16) -> (Instr, u8) {
             } else if w0 & 0xFF00 == 0x0100 {
                 // MOVW: register-pair operands are the 4-bit fields doubled.
                 Instr::Movw((w0 >> 4 & 0xF) as u8 * 2, (w0 & 0xF) as u8 * 2)
+            } else if w0 & 0xFF00 == 0x0200 {
+                // MULS: 0000 0010 dddd rrrr, operands offset into r16..r31.
+                Instr::Muls(16 + (w0 >> 4 & 0xF) as u8, 16 + (w0 & 0xF) as u8)
+            } else if w0 & 0xFF00 == 0x0300 {
+                // MULSU/FMUL/FMULS/FMULSU: 0000 0011 sddd trrr, operands
+                // offset into r16..r23; (s, t) selects the signedness mix.
+                let (d, r) = (16 + (w0 >> 4 & 0x7) as u8, 16 + (w0 & 0x7) as u8);
+                match (w0 & 0x0080 != 0, w0 & 0x0008 != 0) {
+                    (false, false) => Instr::Mulsu(d, r),
+                    (false, true) => Instr::Fmul(d, r),
+                    (true, false) => Instr::Fmuls(d, r),
+                    (true, true) => Instr::Fmulsu(d, r),
+                }
             } else {
                 Instr::Unknown(w0)
             }
@@ -107,8 +122,10 @@ fn decode_9(w0: u16, w1: u16) -> (Instr, u8) {
     match w0 >> 10 {
         0x24 => decode_ld_st(w0, w1),  // 1001 00x.: load/store data transfer
         0x25 => decode_9_misc(w0, w1), // 1001 01x.: unary ALU, CALL/JMP, RET…
-        0x26 | 0x27 => decode_sbi(w0), // 1001 10x.: SBI/CBI/SBIC/SBIS
-        _ => (Instr::Unknown(w0), 1),  // 1001 11..: MUL family (unimplemented)
+        0x26 => decode_sbi(w0),        // 1001 10..: SBI/CBI/SBIC/SBIS
+        // 1001 11rd dddd rrrr: MUL (unsigned, any registers).
+        0x27 => (Instr::Mul(rd5(w0), rr5(w0)), 1),
+        _ => (Instr::Unknown(w0), 1),
     }
 }
 
@@ -137,7 +154,12 @@ fn decode_ld_st(w0: u16, w1: u16) -> (Instr, u8) {
             let instr = if store { Instr::Push(d) } else { Instr::Pop(d) };
             (instr, 1)
         }
-        _ => (Instr::Unknown(w0), 1), // LPM/ELPM forms
+        // LPM Rd, Z (0100) / LPM Rd, Z+ (0101): load-only encodings; the
+        // store-bit variants and ELPM (0110/0111, absent on ATmega328P)
+        // stay Unknown.
+        0x4 if !store => (Instr::Lpm(d, false), 1),
+        0x5 if !store => (Instr::Lpm(d, true), 1),
+        _ => (Instr::Unknown(w0), 1),
     }
 }
 
@@ -154,6 +176,7 @@ fn ld_or_st(store: bool, d: u8, ptr: Ptr, mode: PtrMode) -> Instr {
 fn decode_9_misc(w0: u16, w1: u16) -> (Instr, u8) {
     // Exact-match singletons first.
     match w0 {
+        0x95C8 => return (Instr::Lpm(0, false), 1), // LPM (implicit r0, Z)
         0x9508 => return (Instr::Ret, 1),
         0x9518 => return (Instr::Reti, 1),
         0x9409 => return (Instr::Ijmp, 1),
@@ -360,6 +383,21 @@ mod tests {
         assert_eq!(decode(0x900F, 0).0, Instr::Pop(0));
         // SBI 0x05, 3 = 1001 1010 00101 011 → 0x9A2B.
         assert_eq!(decode(0x9A2B, 0).0, Instr::Sbi(5, 3));
+        // MUL r16, r17 = 1001 1111 0000 0001 → 0x9F01 (bit 9 is r's high bit).
+        assert_eq!(decode(0x9F01, 0).0, Instr::Mul(16, 17));
+        // MULS r16, r17 = 0000 0010 0000 0001 → 0x0201.
+        assert_eq!(decode(0x0201, 0).0, Instr::Muls(16, 17));
+        // MULSU/FMUL/FMULS/FMULSU r16, r17: 0000 0011 s000 t001.
+        assert_eq!(decode(0x0301, 0).0, Instr::Mulsu(16, 17));
+        assert_eq!(decode(0x0309, 0).0, Instr::Fmul(16, 17));
+        assert_eq!(decode(0x0381, 0).0, Instr::Fmuls(16, 17));
+        assert_eq!(decode(0x0389, 0).0, Instr::Fmulsu(16, 17));
+        // LPM r16, Z = 1001 0001 0000 0100 → 0x9104; Z+ form → 0x9105.
+        assert_eq!(decode(0x9104, 0).0, Instr::Lpm(16, false));
+        assert_eq!(decode(0x9105, 0).0, Instr::Lpm(16, true));
+        // LPM (implicit r0) = 0x95C8; SPM = 0x95E8 stays unimplemented.
+        assert_eq!(decode(0x95C8, 0).0, Instr::Lpm(0, false));
+        assert_eq!(decode(0x95E8, 0).0, Instr::Unknown(0x95E8));
         // IN r0, 0x3F (SREG) = 1011 0AAd dddd AAAA → 0xB60F.
         assert_eq!(decode(0xB60F, 0).0, Instr::In(0, 0x3F));
         // OUT 0x3F, r0 = 0xBE0F.

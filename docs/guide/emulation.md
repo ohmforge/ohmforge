@@ -11,10 +11,12 @@ focus of co-sim today. The **ARM Cortex-M (RP2040, STM32-class) and Xtensa
 (ESP32) cores are experimental/partial** — broad decode but peripheral-starved on
 ARM, and a small subset on the non-default ABI for Xtensa — so they run
 hand-assembled test programs, not stock compiled firmware. There is **no ELF
-loader**, and even on AVR the multiply family and `LPM`/`SPM` aren't modelled yet,
-so a stock avr-libc/Arduino sketch won't run as-is; the examples here are
-hand-assembled or purpose-built. The gaps (AVR MUL/LPM, a real Cortex-M memory map
-+ peripherals) are tracked as contribution areas in [`../ROADMAP.md`](../ROADMAP.md).
+loader**. On AVR the multiply family and `LPM` are implemented, but `SPM`,
+`SLEEP`/`WDR` and an ELF loader are not, and no stock avr-libc/Arduino sketch
+has been verified end-to-end yet; the examples here are hand-assembled or
+purpose-built. The gaps (compiled-sketch verification, AVR `SPM`, a real
+Cortex-M memory map + peripherals) are tracked as contribution areas in
+[`../ROADMAP.md`](../ROADMAP.md) and [`../audit-tasks.md`](../audit-tasks.md).
 
 The worked examples in §8 cover AVR Uno and RP2040 Pico; the STM32 and ESP32 cores
 are exercised only by hand-assembled blink programs in the crate's test suite.
@@ -74,9 +76,12 @@ An 8-bit Harvard-architecture RISC core (`ohmforge_mcu::avr`):
   (`LD/ST` with X/Y/Z pre-dec/post-inc, `LDD/STD`, `LDS/STS`, `IN/OUT`,
   `PUSH/POP`), the bit ops (`SBI/CBI/SBIC/SBIS/SBRC/SBRS/BSET/BCLR/BLD/BST`) and
   control flow (`RJMP/RCALL/IJMP/ICALL/JMP/CALL/RET/RETI`, the full
-  `BRBS/BRBC` branch family, `CPSE`). The multiply family, `LPM`/`SPM`,
-  `SLEEP`/`WDR`/`BREAK` and `EIJMP`/`EICALL` are not yet modelled and decode to
-  `Instr::Unknown` (a no-op, with a debug assertion). See
+  `BRBS/BRBC` branch family, `CPSE`), the multiply family
+  (`MUL`/`MULS`/`MULSU`/`FMUL`/`FMULS`/`FMULSU`, result in `r1:r0`), and
+  `LPM` (`Rd, Z`, `Rd, Z+`, and the implicit-`r0` form). `SPM`, `ELPM`
+  (absent on ATmega328P), `SLEEP`/`WDR`/`BREAK` and `EIJMP`/`EICALL` are not
+  yet modelled and decode to `Instr::Unknown`, which halts the core with a
+  reported fault opcode. See
   [`avr/decode.rs`](../../crates/ohmforge-mcu/src/avr/decode.rs) for the exact list.
 
 The [`Uno`](../../crates/ohmforge-mcu/src/avr/board.rs) board wraps the core at 16 MHz

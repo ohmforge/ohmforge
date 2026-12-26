@@ -75,6 +75,20 @@ pub enum Instr {
     /// `Rd+1:Rd ← Rr+1:Rr` (register-pair move; `d`, `r` are even).
     Movw(u8, u8),
 
+    // --- Multiply family (result always in `r1:r0`, flags `Z`/`C` only) ---
+    /// `r1:r0 ← Rd × Rr` (unsigned × unsigned).
+    Mul(u8, u8),
+    /// `r1:r0 ← Rd × Rr` (signed × signed; operands `r16..r31`).
+    Muls(u8, u8),
+    /// `r1:r0 ← Rd × Rr` (signed × unsigned; operands `r16..r23`).
+    Mulsu(u8, u8),
+    /// `r1:r0 ← (Rd × Rr) << 1` (unsigned fractional; operands `r16..r23`).
+    Fmul(u8, u8),
+    /// `r1:r0 ← (Rd × Rr) << 1` (signed fractional; operands `r16..r23`).
+    Fmuls(u8, u8),
+    /// `r1:r0 ← (Rd × Rr) << 1` (signed × unsigned fractional; `r16..r23`).
+    Fmulsu(u8, u8),
+
     // --- Register / immediate ---
     /// `Rd ← Rd - K`.
     Subi(u8, u8),
@@ -132,6 +146,9 @@ pub enum Instr {
     Push(u8),
     /// Pop into `Rd` from the stack.
     Pop(u8),
+    /// `Rd ← flash[Z]` (load program-memory byte at byte address `Z`);
+    /// the bool requests the `Z+` post-increment form.
+    Lpm(u8, bool),
 
     // --- Bit manipulation ---
     /// Set bit `b` in I/O register `a`.
