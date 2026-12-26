@@ -79,11 +79,11 @@ binary or Intel HEX.
 - **AVR — Arduino Uno / Nano / Mega** (ATmega328P/2560): the common instruction
   subset — the register/immediate ALU ops, loads/stores, bit ops, branches and
   calls — with GPIO / Timer0+Timer1 / Fast-PWM / 10-bit ADC / USART-TX. This is
-  the genuine co-sim nucleus. **Caveat:** the multiply family and `LPM`/`SPM` are
-  not yet implemented, so a *stock avr-libc / Arduino sketch does not run yet* —
-  the worked examples are hand-assembled or purpose-built. Adding MUL + LPM is a
-  well-scoped contribution that would turn "AVR co-sim" fully true (see
-  [`ROADMAP.md`](ROADMAP.md)).
+  the genuine co-sim nucleus, including the multiply family and `LPM`.
+  **Caveat:** `SPM`/`SLEEP`/`WDR` are not modelled and a *stock avr-libc /
+  Arduino sketch has not been verified end-to-end yet* — the worked examples
+  are hand-assembled or purpose-built. A compiled-sketch regression fixture is
+  the next step (see [`ROADMAP.md`](ROADMAP.md), [`audit-tasks.md`](audit-tasks.md)).
 - **Raspberry Pi Pico** (RP2040, Cortex-M0+ / ARMv6-M) with SIO GPIO —
   **experimental**: a broad ARMv6-M decode, but peripheral-starved (no real
   XIP/boot2 memory map, limited peripherals), so it cannot hold a real Pico

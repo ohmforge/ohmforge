@@ -81,7 +81,7 @@ pub struct Avr {
     /// The part this core models (memory map, pin count, vector stride, clock).
     variant: AvrVariant,
     /// Set when the core executes an [`Instr::Unknown`] — an opcode outside the
-    /// implemented subset (e.g. `MUL`, `LPM`). The core then stops advancing (a
+    /// implemented subset (e.g. `SPM`, `SLEEP`). The core then stops advancing (a
     /// graceful halt) rather than silently continuing or panicking, so firmware
     /// that hits an unimplemented opcode is diagnosed instead of producing
     /// silently wrong results. Mirrors the Cortex-M core's fault surface.
@@ -187,7 +187,7 @@ impl Avr {
     /// core makes no further progress; [`fault_opcode`](Avr::fault_opcode)
     /// reports the offending word. A host or co-simulation loop should check
     /// this to detect firmware that uses instructions outside the implemented
-    /// subset (e.g. `MUL`, `LPM`) rather than trusting a silent result.
+    /// subset (e.g. `SPM`, `SLEEP`) rather than trusting a silent result.
     pub fn halted(&self) -> bool {
         self.halted
     }
@@ -441,6 +441,18 @@ impl Avr {
         self.sreg.s = self.sreg.n ^ self.sreg.v;
     }
 
+    /// Multiply-family result handling: store `r1:r0`, set `Z`/`C` only.
+    /// `product` is the unshifted 16-bit product; for the fractional forms
+    /// the stored result is `product << 1` and `C` is bit 15 *before* the
+    /// shift (datasheet), while `Z` reflects the stored (shifted) result.
+    fn mul_result(&mut self, product: u16, fractional: bool) {
+        self.sreg.c = product & 0x8000 != 0;
+        let res = if fractional { product << 1 } else { product };
+        self.sreg.z = res == 0;
+        self.regs[0] = res as u8;
+        self.regs[1] = (res >> 8) as u8;
+    }
+
     // --- Step / execute ---
 
     /// Execute one decoded instruction, returning the cycles it consumed. `pc`
@@ -514,6 +526,44 @@ impl Avr {
                 self.regs[d as usize] = self.regs[r as usize];
                 self.regs[d as usize + 1] = self.regs[r as usize + 1];
                 1
+            }
+
+            // Multiply family: 2 cycles on ATmega328P, result in r1:r0.
+            // Operands are read before r1:r0 is written, so Rd/Rr may be
+            // r0/r1 themselves.
+            Instr::Mul(d, r) => {
+                let p = self.regs[d as usize] as u16 * self.regs[r as usize] as u16;
+                self.mul_result(p, false);
+                2
+            }
+            Instr::Muls(d, r) => {
+                let p = (self.regs[d as usize] as i8 as i16 * self.regs[r as usize] as i8 as i16)
+                    as u16;
+                self.mul_result(p, false);
+                2
+            }
+            Instr::Mulsu(d, r) => {
+                let p = (self.regs[d as usize] as i8 as i16 * self.regs[r as usize] as u16 as i16)
+                    as u16;
+                self.mul_result(p, false);
+                2
+            }
+            Instr::Fmul(d, r) => {
+                let p = self.regs[d as usize] as u16 * self.regs[r as usize] as u16;
+                self.mul_result(p, true);
+                2
+            }
+            Instr::Fmuls(d, r) => {
+                let p = (self.regs[d as usize] as i8 as i16 * self.regs[r as usize] as i8 as i16)
+                    as u16;
+                self.mul_result(p, true);
+                2
+            }
+            Instr::Fmulsu(d, r) => {
+                let p = (self.regs[d as usize] as i8 as i16 * self.regs[r as usize] as u16 as i16)
+                    as u16;
+                self.mul_result(p, true);
+                2
             }
 
             // Register / immediate.
@@ -695,6 +745,23 @@ impl Avr {
                 self.regs[d as usize] = self.pop8();
                 2
             }
+            Instr::Lpm(d, post_inc) => {
+                // Z is a flash *byte* address; flash stores 16-bit words,
+                // low byte first. Out-of-range reads return 0, matching
+                // flash_at's fetch behaviour.
+                let z = self.ptr_get(Ptr::Z);
+                let word = self.flash_at(z >> 1);
+                let byte = if z & 1 == 0 {
+                    word as u8
+                } else {
+                    (word >> 8) as u8
+                };
+                self.regs[d as usize] = byte;
+                if post_inc {
+                    self.ptr_set(Ptr::Z, z.wrapping_add(1));
+                }
+                3
+            }
 
             // Bit manipulation.
             Instr::Sbi(a, b) => {
@@ -813,7 +880,7 @@ impl Avr {
             }
 
             Instr::Unknown(word) => {
-                // An opcode outside the implemented subset (e.g. MUL, LPM). Halt
+                // An opcode outside the implemented subset (e.g. SPM, SLEEP). Halt
                 // gracefully and record the offending word rather than silently
                 // doing nothing — a silent no-op would let firmware the core
                 // can't run produce wrong results with no error, the worst
@@ -1078,11 +1145,11 @@ mod tests {
 
     #[test]
     fn unknown_opcode_halts_with_a_reported_fault() {
-        // MUL r0, r0 (0x9C00) is outside the implemented subset, so it decodes
+        // SPM (0x95E8) is outside the implemented subset, so it decodes
         // to Instr::Unknown. Executing it must halt the core and report the
         // offending opcode — NOT silently no-op and advance into the LDI, which
         // would produce a wrong result with no error.
-        let mut avr = with_program(&[0x9C00, 0xE10A]); // MUL r0,r0 ; LDI r16,0x1A
+        let mut avr = with_program(&[0x95E8, 0xE10A]); // SPM ; LDI r16,0x1A
         assert!(!avr.halted());
         assert_eq!(avr.fault_opcode(), None);
 
@@ -1090,7 +1157,7 @@ mod tests {
         assert!(avr.halted(), "unknown opcode halts the core");
         assert_eq!(
             avr.fault_opcode(),
-            Some(0x9C00),
+            Some(0x95E8),
             "the faulting opcode is reported"
         );
 
@@ -1110,6 +1177,102 @@ mod tests {
         run(&mut avr, 3);
         assert_eq!(avr.reg(30), 0x34);
         assert_eq!(avr.reg(31), 0x12);
+    }
+
+    #[test]
+    fn multiply_family_results_and_flags() {
+        // MUL r16, r17 (0x9F01): 0xFF * 0xFF = 0xFE01, C set (bit 15), Z clear.
+        let mut avr = with_program(&[0x9F01]);
+        avr.set_reg(16, 0xFF);
+        avr.set_reg(17, 0xFF);
+        avr.step();
+        assert_eq!((avr.reg(1), avr.reg(0)), (0xFE, 0x01));
+        assert!(avr.sreg().c && !avr.sreg().z);
+        assert_eq!(avr.cycles(), 2, "MUL is 2 cycles on ATmega328P");
+
+        // MUL by zero: Z set, C clear.
+        let mut avr = with_program(&[0x9F01]);
+        avr.set_reg(16, 0);
+        avr.set_reg(17, 5);
+        avr.step();
+        assert_eq!((avr.reg(1), avr.reg(0)), (0, 0));
+        assert!(avr.sreg().z && !avr.sreg().c);
+
+        // MULS r16, r17 (0x0201): -2 * 3 = -6 = 0xFFFA.
+        let mut avr = with_program(&[0x0201]);
+        avr.set_reg(16, 0xFE);
+        avr.set_reg(17, 3);
+        avr.step();
+        assert_eq!((avr.reg(1), avr.reg(0)), (0xFF, 0xFA));
+        assert!(avr.sreg().c);
+
+        // MULSU r16, r17 (0x0301): -2 * 200 = -400 = 0xFE70.
+        let mut avr = with_program(&[0x0301]);
+        avr.set_reg(16, 0xFE);
+        avr.set_reg(17, 200);
+        avr.step();
+        assert_eq!((avr.reg(1), avr.reg(0)), (0xFE, 0x70));
+
+        // FMUL r16, r17 (0x0309): 0x80 * 0x80 = 0x4000, stored <<1 = 0x8000;
+        // C is bit 15 *before* the shift, so C stays clear.
+        let mut avr = with_program(&[0x0309]);
+        avr.set_reg(16, 0x80);
+        avr.set_reg(17, 0x80);
+        avr.step();
+        assert_eq!((avr.reg(1), avr.reg(0)), (0x80, 0x00));
+        assert!(!avr.sreg().c && !avr.sreg().z);
+
+        // FMULS r16, r17 (0x0381): -128 * -128 = 0x4000, stored 0x8000.
+        let mut avr = with_program(&[0x0381]);
+        avr.set_reg(16, 0x80);
+        avr.set_reg(17, 0x80);
+        avr.step();
+        assert_eq!((avr.reg(1), avr.reg(0)), (0x80, 0x00));
+    }
+
+    #[test]
+    fn lpm_table_lookup_and_mul_compiled_style() {
+        // Compiled-style regression: read two constants from a flash table
+        // with LPM Z+ (the avr-libc .data/progmem pattern), multiply them,
+        // store the low byte to SRAM. Table at word 8 = byte address 16,
+        // bytes [12, 11] low-first.
+        let mut avr = with_program(&[
+            0xE1E0, // LDI r30, 16        ; Z = table byte address
+            0xE0F0, // LDI r31, 0
+            0x9105, // LPM r16, Z+        ; r16 = 12
+            0x9115, // LPM r17, Z+        ; r17 = 11
+            0x9F01, // MUL r16, r17       ; r1:r0 = 132
+            0x9200, 0x0200, // STS 0x0200, r0
+            0xCFFF, // RJMP .-2           ; park
+            0x0B0C, // table: 12, 11
+        ]);
+        run(&mut avr, 7);
+        assert!(
+            !avr.halted(),
+            "LPM/MUL must not halt: {:?}",
+            avr.fault_opcode()
+        );
+        assert_eq!(avr.reg(16), 12);
+        assert_eq!(avr.reg(17), 11);
+        assert_eq!((avr.reg(1), avr.reg(0)), (0, 132));
+        assert_eq!(avr.read_data(0x0200), 132);
+        assert_eq!(
+            (avr.reg(31), avr.reg(30)),
+            (0, 18),
+            "Z post-incremented twice"
+        );
+        // 1+1 (LDI) + 3+3 (LPM) + 2 (MUL) + 2 (STS) + 2 (RJMP).
+        assert_eq!(avr.cycles(), 14);
+    }
+
+    #[test]
+    fn lpm_implicit_r0_reads_flash_byte() {
+        // Z = 1 (second byte of word 0); LPM (0x95C8) loads it into r0.
+        // Word 0 is LDI r30, 1 = 0xE0E1, so flash byte 1 is 0xE0.
+        let mut avr = with_program(&[0xE0E1, 0x95C8]);
+        run(&mut avr, 2);
+        assert_eq!(avr.reg(0), 0xE0);
+        assert!(!avr.halted());
     }
 
     #[test]

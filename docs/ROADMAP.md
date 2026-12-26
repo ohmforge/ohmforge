@@ -56,8 +56,9 @@ wall-clock-free.
 - **MCU beyond AVR.** The ARM Cortex-M (RP2040, STM32-class) and Xtensa (ESP32)
   cores are experimental/partial — broad decode but peripheral-starved (ARM) or a
   small subset on the wrong ABI (Xtensa). They run hand-assembled test programs,
-  not stock firmware. There is **no ELF loader**. Even AVR can't run a stock
-  avr-libc sketch yet (no multiply / `LPM` / `SPM`).
+  not stock firmware. There is **no ELF loader**. AVR implements the multiply
+  family and `LPM`, but `SPM`/`SLEEP`/`WDR` are unmodelled and a stock
+  avr-libc/Arduino sketch hasn't been verified end-to-end yet.
 - **The live AI loop.** Offline (the design-rule linter + value calculators +
   parts index) is solid and always on. Live `of ask` is early grounded Q&A over a
   real DC solve with a narrow measurement surface; the Design/Debug/Firmware
@@ -78,7 +79,7 @@ incumbent alone.
 | **Analog models → real AC/transient** | Add junction + diffusion **capacitances** (diode → BJT → MOSFET); then Early voltage (VAF) and MOSFET body effect. This is the single biggest fidelity unlock — it turns AC/transient on transistors from "not trustworthy" into real. | medium–hard |
 | **Correctness harness** | An **ngspice differential-test harness** + a growing reference-circuit corpus, so model work can be *proven* correct instead of hand-reviewed. The biggest credibility unlock. | medium |
 | **Device noise** | **Shot** (2qI) and **flicker** (1/f) generators for diode/BJT/MOSFET, on top of the existing resistor-thermal noise. | medium |
-| **AVR → real sketches** | Implement the **multiply family** and **`LPM`/`SPM`** so real avr-libc / Arduino sketches run. This turns "AVR co-sim" from near-true into fully true — the credible nucleus. | medium |
+| **AVR → real sketches** | Multiply family + `LPM` are done; remaining: a **compiled avr-gcc/Arduino blink regression fixture** (via the opt-in toolchain harness), then `SPM`/`SLEEP`/`WDR` as real sketches demand them. This turns "AVR co-sim" from near-true into fully true — the credible nucleus. | medium |
 | **ARM Cortex-M** | A correct RP2040 **XIP/boot2 memory map** and SysTick/UART/SPI peripherals, so a real Pico image can run; more AVR variants. | hard |
 | **Wire up the AI** | Surface the existing **verify loop** as real `of design` / `of debug` commands, and **widen the Measurement surface** beyond a couple of DC quantities. | easy–medium |
 | **Instruments / UI** | New panels, decoders, polish. | easy–medium |

@@ -48,6 +48,7 @@ since the crate builds both.
 - [`SHELL.md`](SHELL.md) — the `eesh` language (with an "Implemented today" section vs. the design target).
 - [`AI.md`](AI.md) — the AI assistant's design and guardrails.
 - [`ROADMAP.md`](ROADMAP.md) — where the project is deep vs. early, and where contributors can help.
+- [`audit-tasks.md`](audit-tasks.md) — agent-actionable pre-launch audit backlog with acceptance criteria.
 
 ## Internal history (not a status board)
 These are the project's early planning artifacts, kept for history. They are **not**
